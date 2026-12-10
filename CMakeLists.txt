@@ -43,7 +43,8 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(UnitTests tests/tests.cpp tests/gui_core_tests.cpp)
+add_executable(UnitTests tests/tests.cpp tests/gui_core_tests.cpp tests/achievement_tests.cpp
+    tests/achievement_recovery_tests.cpp)
 target_link_libraries(UnitTests PRIVATE OwnGameCore GTest::gtest_main)
 
 include(GoogleTest)
@@ -52,7 +53,10 @@ option(OWNGAME_BUILD_GUI "Build the Qt 6 retro desktop interface" OFF)
 if(OWNGAME_BUILD_GUI)
     find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Multimedia)
     set(CMAKE_AUTOMOC ON)
-    qt_add_executable(OwnGameGui gui/main.cpp gui/GameController.cpp gui/GameController.h)
+    set(ACHIEVEMENT_GUI_SOURCES
+        gui/AchievementIntegration.cpp gui/AchievementIntegration.h
+        gui/AchievementModel.cpp gui/AchievementModel.h)
+    qt_add_executable(OwnGameGui gui/main.cpp gui/GameController.cpp gui/GameController.h ${ACHIEVEMENT_GUI_SOURCES})
     target_link_libraries(OwnGameGui PRIVATE OwnGameCore Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
     qt_add_resources(OwnGameGui "gui_resources" PREFIX "/" FILES
         gui/shaders/curved.frag.qsb gui/qml/Main.qml gui/qml/RetroButton.qml gui/qml/RetroSlider.qml gui/qml/BroadcastNoise.qml gui/qml/IconArtwork.qml gui/qml/RetroCheckBox.qml gui/qml/Television.qml gui/qml/Cat.qml
@@ -63,7 +67,9 @@ endif()
 
 if(OWNGAME_BUILD_GUI)
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    qt_add_executable(GuiTests tests/gui_integration_tests.cpp gui/GameController.cpp gui/GameController.h)
+    qt_add_executable(GuiTests tests/gui_integration_tests.cpp tests/achievement_gui_tests.cpp
+        tests/achievement_recovery_gui_tests.cpp
+        gui/GameController.cpp gui/GameController.h ${ACHIEVEMENT_GUI_SOURCES})
     target_include_directories(GuiTests PRIVATE gui)
     target_link_libraries(GuiTests PRIVATE OwnGameCore GTest::gtest Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Test)
     qt_add_resources(GuiTests "test_gui_resources" PREFIX "/" FILES

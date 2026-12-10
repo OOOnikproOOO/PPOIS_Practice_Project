@@ -9,6 +9,9 @@
 #include <QQuickItem>
 #include <QQuickItemGrabResult>
 #include <QImage>
+#include <QDir>
+#include <QStandardPaths>
+#include "AchievementIntegration.h"
 #include "GameController.h"
 #include "Interaction.h"
 int main(int argc, char** argv) {
@@ -21,8 +24,12 @@ int main(int argc, char** argv) {
     QGuiApplication::setFont(QFont("Oswald"));
     try {
         GameController controller;
+        const auto dataPath = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+        const auto achievementPath = dataPath.isEmpty() ? QString() : QDir(dataPath).filePath("achievements.db");
+        AchievementIntegration achievements(controller, achievementPath);
         QQmlApplicationEngine engine;
         engine.rootContext()->setContextProperty("game", &controller);
+        engine.rootContext()->setContextProperty("achievements", &achievements.Model());
         engine.load(QUrl("qrc:/gui/qml/Main.qml"));
         if (engine.rootObjects().isEmpty()) return 1;
         new Interaction(qobject_cast<QQuickWindow*>(engine.rootObjects().front()));
