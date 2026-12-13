@@ -50,8 +50,8 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
         screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
         for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
-        EXPECT_TRUE(companion.equip("outfit:scarf")); EXPECT_TRUE(companion.equip("head:antenna"));
-        EXPECT_FALSE(companion.equip("head:crown"));
+        EXPECT_TRUE(companion.equip("outfit:sweater")); EXPECT_TRUE(companion.equip("head:foil"));
+        EXPECT_FALSE(companion.equip("head:laurel"));
         screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
         auto headTab=FindVisualItem(window->contentItem(),"wardrobeTab_head"); ASSERT_NE(headTab,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
@@ -68,18 +68,86 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
     }
     GameController restored; AchievementIntegration saved(restored,path);
-    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"antenna"); EXPECT_EQ(restoredCat.outfit(),"scarf");
+    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"sweater");
 }
 
 TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
     QSettings().clear(); AchievementModel model; CatCompanion cat(model);
-    EXPECT_FALSE(cat.equip("head:crown")); EXPECT_FALSE(cat.equip("outfit:bow"));
-    EXPECT_TRUE(cat.equip("outfit:scarf"));
+    EXPECT_FALSE(cat.equip("head:laurel")); EXPECT_FALSE(cat.equip("outfit:bow"));
+    EXPECT_TRUE(cat.equip("outfit:sweater"));
     auto states=achievements::AchievementRules::States({},nullptr);
     for(auto& state:states) if(state.definition.category==achievements::Category::Basic) state.unlockedAtUtcMs=123;
     model.Update(states,{}); EXPECT_TRUE(cat.equip("outfit:bow"));
-    EXPECT_FALSE(cat.equip("head:crown"));
+    EXPECT_FALSE(cat.equip("head:laurel"));
     for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
-    EXPECT_TRUE(cat.equip("head:antenna"));
+    EXPECT_TRUE(cat.equip("head:foil"));
     EXPECT_FALSE(cat.equip("invalid"));
+}
+
+TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
+    QSettings settings; settings.clear();
+    settings.setValue("cat/head","antenna"); settings.setValue("cat/outfit","scarf");
+    settings.setValue("cat/clicks",100); settings.setValue("cat/dressed",true);
+    AchievementModel model; CatCompanion migrated(model);
+    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"sweater");
+    EXPECT_EQ(migrated.clicks(),100);
+    for (const auto& slot : {"head","face","outfit"}) {
+        bool first=true;
+        for (const auto& value : migrated.wardrobe()) {
+            const auto item=value.toMap();
+            if(item["slot"]==slot && first) { EXPECT_EQ(item["id"].toString(),"none"); first=false; }
+        }
+        EXPECT_FALSE(first);
+    }
+    settings.setValue("cat/head","crown"); CatCompanion winner(model);
+    EXPECT_EQ(winner.head(),"laurel");
+    settings.setValue("cat/head","headphones"); CatCompanion learner(model);
+    EXPECT_EQ(learner.head(),"none"); EXPECT_EQ(learner.face(),"eyepatch");
+    auto states=achievements::AchievementRules::States({},nullptr);
+    for(auto& state:states) state.unlockedAtUtcMs=123;
+    model.Update(states,{});
+    for(const auto& value:learner.wardrobe()) {
+        const auto item=value.toMap();
+        EXPECT_TRUE(item["unlocked"].toBool());
+        EXPECT_TRUE(learner.equip(item["slot"].toString()+":"+item["id"].toString()));
+    }
+    EXPECT_FALSE(learner.equip("head:antenna"));
+    EXPECT_FALSE(learner.equip("head:headphones"));
+    EXPECT_FALSE(learner.equip("outfit:scarf"));
+}
+
+TEST(CatArtwork, WardrobeLookbook) {
+    QQmlApplicationEngine engine; QStringList warnings;
+    QObject::connect(&engine,&QQmlEngine::warnings,[&](const QList<QQmlError>& errors){for(const auto& e:errors) warnings<<e.toString();});
+    engine.loadData(R"qml(
+        import QtQuick
+        import QtQuick.Window
+        import "qrc:/gui/qml"
+        Window {
+            width:1200;height:510;visible:true;color:"#0b1638"
+            property var looks: []
+            FontLoader { id: titleFont;source:"qrc:/gui/assets/Oswald.ttf" }
+            Row {x:15;y:12;spacing:10
+                Repeater {model:looks
+                    Rectangle {required property var modelData;width:383;height:485;color:"#10213d";border.color:"#475b76"
+                        Cat {x:17;y:2;width:350;height:390;animated:false;headGear:parent.modelData.head||"none";faceGear:parent.modelData.face||"none";outfitGear:parent.modelData.outfit||"none"}
+                        Text {x:8;y:410;width:367;text:parent.modelData.name;color:"#eee1a5";font.family:titleFont.name;font.pixelSize:29;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
+                    }
+                }
+            }
+        }
+    )qml");
+    ASSERT_EQ(engine.rootObjects().size(),1);
+    auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
+    const QList<QVariantList> groups={
+        {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Шапочка из фольги"},{"head","foil"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
+        {QVariantMap{{"name","Студенческий свитер"},{"outfit","sweater"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}}
+    };
+    for(int i=0;i<groups.size();++i) {
+        window->setProperty("looks",groups[i]); QTest::qWait(400);
+        const auto destination=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR");
+        if(!destination.isEmpty()) { QDir().mkpath(destination); EXPECT_TRUE(window->grabWindow().save(destination+QString("/cat-looks-%1.png").arg(i+1))); }
+    }
+    EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
 }
