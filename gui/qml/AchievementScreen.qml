@@ -32,7 +32,10 @@ Item {
             row.stages.push(a)
         }
         const names={knowledge:"Эрудит эфира",streak:"На волне",score:"Золотой эфир",petting:"Кототерапия"}
-        return groups.map(g=> {g.name=names[g.id]||g.name;g.earned=g.stages.filter(e=>e.unlocked).length;g.next=g.stages.find(e=>!e.unlocked)||g.stages[g.stages.length-1];return g})
+        return groups.map(g=> {g.name=names[g.id]||g.name;g.earned=g.stages.filter(e=>e.unlocked).length;g.next=g.stages.find(e=>!e.unlocked)||g.stages[g.stages.length-1];
+            g.completed=g.earned===g.stages.length;
+            g.statusText=g.completed ? Qt.formatDateTime(new Date(Math.max.apply(null,g.stages.map(e=>new Date(e.unlockedAt).getTime()))),"dd.MM.yyyy") : g.next.progress+" / "+g.next.target;
+            return g})
     }
     property string wardrobeSlot: "outfit"
     readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"foil"})
@@ -71,7 +74,7 @@ Item {
         ScrollView {x:280;y:120;width:880;height:350;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
             Column {width:858;spacing:12
                 Repeater {model:screen.entries
-                    Rectangle {required property var modelData;width:856;height:148;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
+                    Rectangle {required property var modelData;width:856;height:128;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
                         Item {x:14;y:14;width:84;height:76
                             property int count: parent.modelData.stages.length
                             Repeater {model:parent.parent.modelData.stages
@@ -88,10 +91,15 @@ Item {
                                 }
                             }
                         }
-                        Text {x:112;y:13;width:720;text:parent.modelData.name;color:"#eee1a5";font.pixelSize:28;font.bold:true;elide:Text.ElideRight}
-                        Text {x:112;y:55;width:720;height:46;text:parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:16;wrapMode:Text.WordWrap}
-                        Rectangle {x:112;y:132;width:720;height:4;visible:parent.modelData.next.target>1;color:"#2d4262";Rectangle {height:parent.height;width:parent.width*parent.parent.modelData.next.progress/Math.max(1,parent.parent.modelData.next.target);color:"#8ab6a7"}}
-                        Text {x:112;y:101;visible:parent.modelData.next.target>1;text:parent.modelData.next.progress+" / "+parent.modelData.next.target;color:"#abc3bc";font.pixelSize:18}
+                        Text {x:112;y:13;width:520;text:parent.modelData.name;color:"#eee1a5";font.pixelSize:28;font.bold:true;elide:Text.ElideRight}
+                        Text {x:112;y:55;width:520;height:60;text:parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:16;wrapMode:Text.WordWrap}
+                        Text {
+                            objectName:"achievementStatus_"+parent.modelData.id
+                            x:648;y:46;width:184;height:40
+                            text:parent.modelData.statusText
+                            color:parent.modelData.completed?"#e4d391":"#abc3bc"
+                            font.pixelSize:22;horizontalAlignment:Text.AlignRight;verticalAlignment:Text.AlignVCenter
+                        }
                     }
                 }
             }

@@ -10,19 +10,25 @@ Canvas {
         if(item==="none"){c.beginPath();c.arc(60,50,28,0,7);c.moveTo(40,70);c.lineTo(80,30);c.stroke()}
         if(item==="scholar"){poly([12,36,60,14,108,36,60,58],"#b5b967");poly([34,48,60,58,86,48,86,67,60,77,34,67],"#354767");c.beginPath();c.moveTo(103,37);c.lineTo(103,78);c.stroke()}
         if(item==="bow"){poly([58,48,19,24,19,76],"#d8c17a");poly([62,48,101,24,101,76],"#d8c17a");poly([53,40,67,40,67,57,53,57],"#b79b55")}
-        if(item==="glasses"){c.strokeRect(12,31,40,34);c.strokeRect(68,31,40,34);c.beginPath();c.moveTo(52,44);c.lineTo(68,44);c.stroke()}
+        if(item==="glasses"){c.strokeStyle="#111625";c.lineWidth=5;c.strokeRect(12,31,40,34);c.strokeRect(68,31,40,34);c.beginPath();c.moveTo(52,44);c.lineTo(68,44);c.stroke()}
         if(item==="laurel") {
             c.beginPath();c.arc(60,47,30,0.2,Math.PI-0.2);c.stroke()
-            for(let i=0;i<4;i++){let x=28+i*6,y=58-i*12;poly([x,y,x-12,y-9,x-10,y-20,x+4,y-8],"#b6b674");let r=120-x;poly([r,y,r+12,y-9,r+10,y-20,r-4,y-8],"#b6b674")}
+            for(let i=0;i<4;i++) {
+                let x=28+i*7,y=65-i*12
+                poly([x,y,x-17,y-11,x-16,y-23,x-7,y-29,x+3,y-17],"#c7c080")
+                let z=120-x;poly([z,y,z+17,y-11,z+16,y-23,z+7,y-29,z-3,y-17],"#c7c080")
+            }
         }
         if(item==="eyepatch") {
-            c.lineWidth=5;c.strokeStyle="#99acb4";c.beginPath();c.moveTo(12,21);c.lineTo(108,75);c.stroke()
+            c.lineWidth=5;c.strokeStyle="#99acb4";c.beginPath();c.moveTo(12,44);c.lineTo(38,50);c.moveTo(76,62);c.lineTo(88,85);c.lineTo(110,75);c.stroke()
             poly([34,29,60,21,84,34,81,62,59,80,36,63],"#303854")
             c.beginPath();c.moveTo(47,39);c.lineTo(70,59);c.moveTo(70,39);c.lineTo(47,59);c.stroke()
         }
-        if(item==="sweater") {
-            poly([35,17,47,22,73,22,85,17,112,41,97,58,87,48,90,88,30,88,33,48,23,58,8,41],"#b56e64")
-            c.beginPath();c.moveTo(47,22);c.quadraticCurveTo(60,44,73,22);c.moveTo(34,58);c.lineTo(86,58);c.moveTo(32,71);c.lineTo(88,71);c.stroke()
+        if(item==="kimono") {
+            poly([36,13,48,20,72,20,84,13,112,40,103,71,87,64,92,91,28,91,33,64,17,71,8,40],"#b56e64")
+            poly([36,13,60,44,79,20,84,13,64,52,48,69,39,62,54,43,31,19],"#e0b69b")
+            poly([31,59,89,59,91,71,29,71],"#76515c")
+            poly([56,58,66,58,67,73,55,73],"#a88778")
         }
         if(item==="cape"){poly([44,15,76,15,108,85,12,85],"#65447e");poly([44,15,60,40,76,15],"#b9ae76")}
         if(item==="foil") {

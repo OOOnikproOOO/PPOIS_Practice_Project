@@ -50,7 +50,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
         screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
         for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
-        EXPECT_TRUE(companion.equip("outfit:sweater")); EXPECT_TRUE(companion.equip("head:foil"));
+        EXPECT_TRUE(companion.equip("outfit:kimono")); EXPECT_TRUE(companion.equip("head:foil"));
         EXPECT_FALSE(companion.equip("head:laurel"));
         screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
         auto headTab=FindVisualItem(window->contentItem(),"wardrobeTab_head"); ASSERT_NE(headTab,nullptr);
@@ -68,13 +68,13 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
     }
     GameController restored; AchievementIntegration saved(restored,path);
-    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"sweater");
+    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"kimono");
 }
 
 TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
     QSettings().clear(); AchievementModel model; CatCompanion cat(model);
     EXPECT_FALSE(cat.equip("head:laurel")); EXPECT_FALSE(cat.equip("outfit:bow"));
-    EXPECT_TRUE(cat.equip("outfit:sweater"));
+    EXPECT_TRUE(cat.equip("outfit:kimono"));
     auto states=achievements::AchievementRules::States({},nullptr);
     for(auto& state:states) if(state.definition.category==achievements::Category::Basic) state.unlockedAtUtcMs=123;
     model.Update(states,{}); EXPECT_TRUE(cat.equip("outfit:bow"));
@@ -89,7 +89,7 @@ TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
     settings.setValue("cat/head","antenna"); settings.setValue("cat/outfit","scarf");
     settings.setValue("cat/clicks",100); settings.setValue("cat/dressed",true);
     AchievementModel model; CatCompanion migrated(model);
-    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"sweater");
+    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"kimono");
     EXPECT_EQ(migrated.clicks(),100);
     for (const auto& slot : {"head","face","outfit"}) {
         bool first=true;
@@ -99,6 +99,8 @@ TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
         }
         EXPECT_FALSE(first);
     }
+    settings.setValue("cat/outfit","sweater"); CatCompanion robed(model);
+    EXPECT_EQ(robed.outfit(),"kimono");
     settings.setValue("cat/head","crown"); CatCompanion winner(model);
     EXPECT_EQ(winner.head(),"laurel");
     settings.setValue("cat/head","headphones"); CatCompanion learner(model);
@@ -141,7 +143,7 @@ TEST(CatArtwork, WardrobeLookbook) {
     auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
     const QList<QVariantList> groups={
         {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Шапочка из фольги"},{"head","foil"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
-        {QVariantMap{{"name","Студенческий свитер"},{"outfit","sweater"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Кимоно эрудита"},{"outfit","kimono"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
         {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}}
     };
     for(int i=0;i<groups.size();++i) {
@@ -149,5 +151,52 @@ TEST(CatArtwork, WardrobeLookbook) {
         const auto destination=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR");
         if(!destination.isEmpty()) { QDir().mkpath(destination); EXPECT_TRUE(window->grabWindow().save(destination+QString("/cat-looks-%1.png").arg(i+1))); }
     }
+    EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
+}
+
+TEST(AchievementView, CountersBecomeDatesOnlyAfterEveryStageIsComplete) {
+    AchievementModel model; QQmlApplicationEngine engine; QStringList warnings;
+    QObject::connect(&engine,&QQmlEngine::warnings,[&](const QList<QQmlError>& errors){for(const auto& e:errors) warnings<<e.toString();});
+    engine.rootContext()->setContextProperty("catalog",&model);
+    engine.loadData(R"qml(
+        import QtQuick
+        import QtQuick.Window
+        import "qrc:/gui/qml"
+        Window { width:1280;height:720;visible:true;color:"#0b1638"
+            FontLoader {id:f;source:"qrc:/gui/assets/Oswald.ttf"}
+            AchievementScreen {objectName:"catalogScreen";x:50;y:50;width:1168;height:600;achievementModel:catalog;chapter:"basic"}
+        }
+    )qml");
+    ASSERT_EQ(engine.rootObjects().size(),1);
+    auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
+    auto screen=window->findChild<QObject*>("catalogScreen"); ASSERT_NE(screen,nullptr);
+    auto entries=[&]{return screen->property("entries").value<QJSValue>().toVariant().toList();};
+    auto find=[&](const QString& id){for(auto entry:entries())if(entry.toMap()["id"]==id)return entry.toMap();return QVariantMap{};};
+    EXPECT_EQ(find("knowledge")["statusText"].toString(),"0 / 100");
+    auto states=achievements::AchievementRules::States({},nullptr);
+    for(auto& state:states) {
+        if(state.definition.id=="correct_100") {state.progress=100;state.unlockedAtUtcMs=1704326400000LL;}
+        if(state.definition.id=="correct_500") state.progress=120;
+    }
+    model.Update(states,{});
+    EXPECT_FALSE(find("knowledge")["completed"].toBool());
+    EXPECT_EQ(find("knowledge")["statusText"].toString(),"120 / 500");
+    for(auto& state:states) {
+        if(state.definition.id=="correct_500") {state.progress=500;state.unlockedAtUtcMs=1704153600000LL;}
+        if(state.definition.id=="correct_1000") {state.progress=1000;state.unlockedAtUtcMs=1704240000000LL;}
+    }
+    model.Update(states,{});
+    EXPECT_TRUE(find("knowledge")["completed"].toBool());
+    // Latest acquisition date wins even when saved stage dates arrive out of order.
+    EXPECT_EQ(find("knowledge")["statusText"].toString(),"04.01.2024");
+    QTest::qWait(100);
+    auto status=FindVisualItem(window->contentItem(),"achievementStatus_knowledge"); ASSERT_NE(status,nullptr);
+    EXPECT_EQ(status->property("text").toString(),"04.01.2024");
+    screen->setProperty("chapter","basic");
+    auto basic=entries(); ASSERT_FALSE(basic.empty());
+    EXPECT_EQ(basic.front().toMap()["statusText"].toString(),"0 / 1");
+    for(auto& state:states) if(state.definition.id==basic.front().toMap()["id"].toString().toStdString()) {state.progress=1;state.unlockedAtUtcMs=1704240000000LL;}
+    model.Update(states,{});
+    EXPECT_EQ(entries().front().toMap()["statusText"].toString(),"03.01.2024");
     EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
 }

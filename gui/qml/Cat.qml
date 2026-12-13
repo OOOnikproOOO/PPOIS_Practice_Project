@@ -37,23 +37,26 @@ Item {
             poly([239,281,292,270,316,296,309,339,279,359,228,357,222,338,275,336,286,310,270,300,242,314], "#587e94")
             c.restore();
             if(cat.outfitGear==="cape") {
-                poly([102,239,217,233,274,354,233,363,175,350,104,365,57,351],"#593b77")
-                poly([102,239,81,346,104,365,126,262],"#79558f")
-                poly([217,233,199,260,233,363,274,354],"#352b59")
+                poly([102,239,217,233,298,354,245,371,175,350,91,371,31,351],"#593b77")
+                poly([102,239,56,346,91,371,126,262],"#79558f")
+                poly([217,233,199,260,245,371,298,354],"#352b59")
             }
             poly([102,239,217,233,248,346,212,365,93,359,78,335], "#395c79")
             poly([145,253,194,259,210,347,133,349], "#94ab9c")
             poly([95,263,129,278,112,347,80,350], "#699890")
             poly([207,267,231,284,247,350,214,350], "#203c68")
-            if(cat.outfitGear==="sweater") {
-                // The silhouette follows the shoulders and both forelegs down to the paws.
-                poly([102,239,217,233,231,283,248,346,214,351,200,302,210,348,130,350,138,296,112,349,80,350,95,263],"#b56e64")
-                poly([102,239,146,253,173,263,217,233,219,251,174,280,135,267,98,253],"#87545b")
-                poly([144,278,194,277,209,337,130,339],"#c88a76")
-                c.strokeStyle="#d6b694";c.lineWidth=2
-                for(let y=290;y<334;y+=14){c.beginPath();c.moveTo(143-(y-290)*0.22,y);c.lineTo(195+(y-290)*0.23,y);c.stroke()}
-                c.strokeStyle="#7e505b";c.lineWidth=4
-                c.beginPath();c.moveTo(81,341);c.lineTo(112,340);c.moveTo(216,342);c.lineTo(245,339);c.moveTo(131,342);c.lineTo(210,340);c.stroke()
+            if(cat.outfitGear==="kimono") {
+                // Opaque, continuous coverage of the original torso and forelegs.
+                poly([102,235,217,230,242,279,258,345,242,365,93,368,76,351,78,326,90,269],"#b56e64")
+                poly([102,235,154,251,181,292,130,350,112,348,139,282],"#c88a76")
+                poly([217,230,174,265,143,306,211,344,218,354,232,305],"#a76260")
+                poly([101,241,150,260,172,286,160,301,143,277,96,257],"#e0b69b")
+                poly([215,237,182,270,156,306,139,301,170,261,209,239],"#d5a28a")
+                poly([91,306,237,302,244,326,85,333],"#76515c")
+                poly([151,306,179,305,181,329,150,331],"#a88778")
+                poly([177,309,207,298,214,317,181,324],"#8c6570")
+                c.strokeStyle="#814e56";c.lineWidth=3
+                c.beginPath();c.moveTo(92,277);c.lineTo(81,339);c.moveTo(230,278);c.lineTo(250,338);c.moveTo(160,333);c.lineTo(154,349);c.stroke()
             }
             poly([78,345,129,337,149,356,140,367,72,367], "#85b5a1")
             poly([197,344,235,341,259,361,250,368,189,365], "#78a293")
@@ -63,9 +66,9 @@ Item {
             }
             if(cat.outfitGear==="bow") {
                 poly([107,249,172,269,223,246,219,263,172,285,112,264],"#d8caa0")
-                poly([172,280,133,265,131,304],"#dabd77")
-                poly([172,280,211,263,213,303],"#dabd77")
-                poly([164,273,180,273,182,289,164,291],"#ab8b50")
+                poly([172,283,117,264,114,318],"#dabd77")
+                poly([172,283,226,261,231,316],"#dabd77")
+                poly([162,274,182,272,185,295,161,297],"#ab8b50")
             }
             poly([74,139,61,65,120,107,200,102,252,57,250,154,270,192,244,246,173,272,102,251,65,206], "#67968e")
             poly([61,65,107,114,76,144], "#3d466c")
@@ -90,25 +93,32 @@ Item {
             }
             poly([147,214,175,212,162,231], "#bca5a2")
             c.strokeStyle = "#192e4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(161,229); c.lineTo(163,246); c.lineTo(138,239); c.moveTo(163,246); c.lineTo(187,237); c.stroke()
+            if(cat.faceGear==="eyepatch") {
+                c.strokeStyle="#262d48";c.lineWidth=7;c.beginPath();
+                c.moveTo(68,177);c.lineTo(93,187);
+                c.moveTo(137,207);c.lineTo(159,242);c.lineTo(205,251);c.lineTo(248,233);c.stroke()
+            }
             c.strokeStyle = "#bdd2ae"; c.lineWidth = 2
             for(let i=0;i<3;i++){ c.beginPath();c.moveTo(127,225+i*6);c.lineTo(42,211+i*15);c.moveTo(198,225+i*6);c.lineTo(284,210+i*15);c.stroke() }
             if(cat.faceGear==="glasses") {
-                c.strokeStyle="#dccc8e";c.lineWidth=5;c.strokeRect(86,166,62,47);c.strokeRect(174,166,62,47);
+                c.strokeStyle="#111625";c.lineWidth=6;c.strokeRect(86,166,62,47);c.strokeRect(174,166,62,47);
                 c.beginPath();c.moveTo(148,185);c.lineTo(174,185);c.moveTo(86,177);c.lineTo(69,169);c.moveTo(236,177);c.lineTo(258,170);c.stroke()
             }
             if(cat.faceGear==="eyepatch") {
-                c.strokeStyle="#262d48";c.lineWidth=9;c.beginPath();c.moveTo(75,144);c.lineTo(248,227);c.stroke()
                 poly([86,169,121,155,150,170,146,207,118,225,89,207],"#19243d")
                 poly([94,174,121,164,141,175,137,202,118,215,98,201],"#303854")
                 c.strokeStyle="#b6a57b";c.lineWidth=2;c.beginPath();c.moveTo(103,182);c.lineTo(130,198);c.moveTo(130,182);c.lineTo(103,198);c.stroke()
             }
             if(cat.headGear==="laurel") {
                 c.strokeStyle="#9b9054";c.lineWidth=4;c.beginPath();c.moveTo(83,156);c.quadraticCurveTo(85,94,153,100);c.moveTo(246,151);c.quadraticCurveTo(240,92,174,100);c.stroke()
+                function leaf(x,y,angle,color) {
+                    c.save();c.translate(x,y);c.rotate(angle)
+                    poly([0,5,-12,-6,-12,-20,0,-36,12,-20,12,-6],color)
+                    c.strokeStyle="#7e874d";c.lineWidth=1.5;c.beginPath();c.moveTo(0,2);c.lineTo(0,-25);c.stroke();c.restore()
+                }
                 for(let i=0;i<5;i++) {
-                    let x=88+i*13,y=143-i*10
-                    poly([x,y,x-13,y-17,x-8,y-28,x+5,y-11],i%2?"#a6ad68":"#c4bd78")
-                    let r=242-i*13
-                    poly([r,y-3,r+12,y-21,r+7,y-31,r-6,y-14],i%2?"#a6ad68":"#c4bd78")
+                    leaf(85+i*14,154-i*11,-0.65+i*0.09,i%2?"#a9b26b":"#d2c985")
+                    leaf(246-i*14,151-i*11,0.65-i*0.09,i%2?"#a9b26b":"#d2c985")
                 }
             }
             if(cat.headGear==="foil") {
