@@ -57,14 +57,14 @@ Item {
     function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
     Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
     RetroButton {
-        objectName:"wardrobeButton";anchors.right:parent.right;y:0
+        objectName:"wardrobeButton";anchors.right:screen.wardrobeOpen||screen.chapter ? parent.right : categoriesGrid.right;y:0
         text:screen.wardrobeOpen||screen.chapter ? "К КАТЕГОРИЯМ" : "ГАРДЕРОБ КОТА"
         font.pixelSize:screen.wardrobeOpen||screen.chapter ? 24 : 34
         implicitHeight:screen.wardrobeOpen||screen.chapter ? 44 : 66
         implicitWidth:screen.wardrobeOpen||screen.chapter ? 220 : 340
         onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true}
     }
-    Grid {y:96;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
+    Grid {id:categoriesGrid;y:96;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
         Repeater {model:screen.chapters
             Rectangle {required property var modelData;width:372;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
                 CategoryIcon {x:23;y:23;width:52;height:52;kind:parent.modelData.id}
