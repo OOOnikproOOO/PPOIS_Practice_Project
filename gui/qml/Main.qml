@@ -11,12 +11,17 @@ ApplicationWindow {
     color: "#040a1b"
     property var s: game.state
     property string page: "menu"
+    readonly property var catCompanion: typeof companion === "undefined" ? null : companion
+    readonly property var achievementModel: typeof achievements === "undefined" ? null : achievements
     property int selectedCell: -1
     property bool flashOn: true
     property string roundLabel: ""
+    readonly property bool cuePlaying: opening.playing || catSound.playing || (fanfareSound.playing && introDucking) || (endSound.playing && gongDucking) || noAnswerSound.playing || previewSound.playing || rightSound.playing || wrongSound.playing || achievementSound.playing
     function beginSelection(cell) { selectedCell = cell; rowFlash.restart() }
-    function playCue(cue) { stopCues(); if(window.s.sounds) cue.play() }
-    function stopCues() { rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
+    property bool introDucking: false
+    property bool gongDucking: false
+    function playCue(cue) { stopCues(); if(window.s.sounds) { if(cue === fanfareSound) { introDucking=true; introRecovery.restart() } if(cue === endSound) { gongDucking=true; gongRecovery.restart() } cue.play() } }
+    function stopCues() { introDucking=false; introRecovery.stop(); gongDucking=false; gongRecovery.stop(); rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
     property real menuShift: 17
     property int serial: 0
     property var chosenCategories: []
@@ -57,7 +62,7 @@ ApplicationWindow {
         function onResponseSubmitted(correct) { window.playCue(correct ? rightSound : wrongSound) }
         function onChanged() { if(game.state.answered && page === "question") Qt.callLater(function() { continueButton.forceActiveFocus() }); if (game.state.serial !== window.serial) { window.serial = game.state.serial; answerInput.text = ""; reveal.restart(); Qt.callLater(function() { answerInput.forceActiveFocus() }) } if (game.state.screen !== window.backendScreen) { window.backendScreen = game.state.screen; window.page = game.state.screen } }
     }
-    onPageChanged: { if(page !== "board" && page !== "roundEnd") { roundIntro.stop(); roundBanner.visible = false } reveal.restart(); answerInput.text = ""; selectedCell = -1;  audio.stop(); if(page === "question") Qt.callLater(function() { answerInput.forceActiveFocus() }) }
+    onPageChanged: { if(page === "achievements") achievementPage.reset(); if(page !== "board" && page !== "roundEnd") { roundIntro.stop(); roundBanner.visible = false } reveal.restart(); answerInput.text = ""; selectedCell = -1;  audio.stop(); if(page === "question") Qt.callLater(function() { answerInput.forceActiveFocus() }) }
     Item {
         id: stage
         width: 1280; height: 800
@@ -93,9 +98,15 @@ ApplicationWindow {
                 Column { x: menuHeading.x + titleText.implicitWidth / 2 - width / 2; y: 350; spacing: 18
                     RetroButton { objectName: "playButton"; text: "ИГРАТЬ"; accent: true; implicitWidth: 500; onClicked: game.startClassic(nameInput.text) }
                     RetroButton { objectName: "trainingButton"; text: "ТРЕНИРОВКА"; implicitWidth: 500; onClicked: page = "setup" }
-                    RetroButton { text: "АРХИВ РЕЗУЛЬТАТОВ"; implicitWidth: 500; onClicked: game.showHistory() }
+                    Row { spacing: 12
+                        RetroButton { text: "АРХИВ"; implicitWidth: 244; onClicked: game.showHistory() }
+                        RetroButton { objectName: "achievementsButton"; text: "ДОСТИЖЕНИЯ"; implicitWidth: 244; onClicked: page = "achievements" }
+                    }
                 }
-                Cat { objectName: "menuCat"; x: 600 + window.menuShift; y: -20; width: 600; height: 690; animated: true }
+                Cat { id: menuCat; headGear: window.catCompanion ? window.catCompanion.head : "scholar"; faceGear: window.catCompanion ? window.catCompanion.face : "none"; outfitGear: window.catCompanion ? window.catCompanion.outfit : "none"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if(window.catCompanion) window.catCompanion.pet(); catNod.restart(); catResponse.visible=true; catBubbleTimer.restart(); if(window.s.sounds && !previewSound.playing) previewSound.play() } } Text { id: catResponse; x: 120; y: 30; text: "Мур!"; color: "#e6d899"; font.pixelSize: 32; visible: false }
+                    Timer { id: catBubbleTimer; interval: 1100; onTriggered: catResponse.visible=false }
+                    SequentialAnimation { id: catNod; NumberAnimation { target: menuCat; property: "scale"; to: 1.025; duration: 100 } NumberAnimation { target: menuCat; property: "scale"; to: 1; duration: 220 } }
+                    objectName: "menuCat"; x: 600 + window.menuShift; y: -20; width: 600; height: 690; animated: true }
             }
             Item {
                 anchors.fill: parent; visible: page === "board"
@@ -167,7 +178,7 @@ ApplicationWindow {
                     Canvas {
                         id: clef; anchors.centerIn: parent; width: 130; height: 202; visible: window.s.kind === "audio"
                         transform: Rotation { id: spin; origin.x: 65; origin.y: 101; axis.x: 0; axis.y: 1; axis.z: 0 }
-                        NumberAnimation { target: spin; property: "angle"; from: 0; to: 360; duration: 5600; loops: Animation.Infinite; running: clef.visible && page === "question" && window.s.effects && !window.s.answered }
+                        Timer { interval: 16; repeat: true; running: clef.visible && page === "question" && window.s.effects && !window.s.answered && audio.playbackState === MediaPlayer.PlayingState; onTriggered: spin.angle = (spin.angle + 360 * interval / 5600) % 360 }
                         onPaint: {
                             let c = getContext("2d"); c.clearRect(0,0,width,height)
                             let g=c.createLinearGradient(20,0,110,0); g.addColorStop(0,"#577eaa");g.addColorStop(0.4,"#f7f4c9");g.addColorStop(0.65,"#bacae0");g.addColorStop(1,"#d1bd68")
@@ -249,6 +260,7 @@ ApplicationWindow {
                     RetroButton { text: "АРХИВ"; onClicked: game.showHistory() }
                 }
             }
+            AchievementScreen { id: achievementPage; objectName: "achievementScreen"; anchors.fill: parent; visible: page === "achievements"; achievementModel: window.achievementModel; companionModel: window.catCompanion }
             Item {
                 anchors.fill: parent; visible: page === "farewell"
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: "ДО НОВЫХ ВСТРЕЧ!"; font.pixelSize: 70; font.bold: true; color: "#eee2a6" }
@@ -278,6 +290,7 @@ ApplicationWindow {
             ParallelAnimation { id: titleEntrance; NumberAnimation { target: titleShift; property: "y"; from: -100; to: 0; duration: 420; easing.type: Easing.OutBack } NumberAnimation { target: roundTitle; property: "opacity"; from: 0; to: 1; duration: 260 } }
             SequentialAnimation { id: roundIntro; PropertyAction { target: roundBanner; property: "visible"; value: true } ScriptAction { script: titleEntrance.restart() } PauseAnimation { duration: 2200 } PropertyAction { target: roundBanner; property: "visible"; value: false } }
         }
+        AchievementToast { objectName: "achievementToast"; anchors.right: parent.right; anchors.rightMargin: 56; y: 88; z: 45; achievementModel: window.achievementModel; companionModel: window.catCompanion; onAnnounced: { if(window.s.sounds) achievementCue.restart() } allowed: !window.modalOpen && page !== "farewell" && page !== "achievements" }
         BroadcastNoise { anchors.fill: parent; curved: window.curvatureInput; active: window.s.effects; z: 40 }
         IconArtwork { objectName: "exportIcon"; width: 512; height: 512; visible: window.exportingIcon; z: 100 }
         Text { x: 56; y: 698; width: 1168; text: window.s.error; color: "#f3b2a1"; font.pixelSize: 20; elide: Text.ElideRight }
@@ -329,15 +342,19 @@ ApplicationWindow {
     Timer { id: selectionTimer; interval: 1; onTriggered: { if(page === "board") game.select(window.selectedCell) } }
     AudioOutput { id: audioOutput; volume: 0.7 }
     MediaPlayer { id: audio; audioOutput: audioOutput; source: page === "question" && window.s.kind === "audio" ? window.s.media : ""; onSourceChanged: { if(source.toString().length > 0) play() } }
-    AudioOutput { id: musicOutput; volume: window.s.music && !(page === "question" && window.s.kind === "audio" && !window.s.answered) ? window.s.musicVolume * 0.3 : 0 }
+    AudioOutput { id: musicOutput; volume: window.s.music ? window.s.musicVolume * 0.3 * (page === "question" && window.s.kind === "audio" && audio.playbackState === MediaPlayer.PlayingState ? 0 : window.cuePlaying ? 0.16 : 1) : 0; Behavior on volume { NumberAnimation { duration: 180 } } }
     MediaPlayer { id: backgroundMusic; source: "qrc:/gui/assets/background.mp3"; audioOutput: musicOutput; loops: MediaPlayer.Infinite; Component.onCompleted: { if(window.s.music) play() } }
     Connections { target: game; function onChanged() { if(!window.s.sounds) { window.stopCues(); opening.stop(); previewSound.stop() } if(window.s.music && backgroundMusic.playbackState !== MediaPlayer.PlayingState) backgroundMusic.play(); else if(!window.s.music && backgroundMusic.playbackState === MediaPlayer.PlayingState) backgroundMusic.pause() } }
     SoundEffect { id: catSound; source: "qrc:/gui/assets/cat.wav"; volume: window.s.soundVolume }
     SoundEffect { id: fanfareSound; source: "qrc:/gui/assets/fanfare.wav"; volume: window.s.soundVolume }
+    Timer { id: introRecovery; interval: 6650; onTriggered: window.introDucking=false }
+    Timer { id: gongRecovery; interval: 2000; onTriggered: window.gongDucking=false }
     SoundEffect { id: endSound; source: "qrc:/gui/assets/roundEnd.wav"; volume: window.s.soundVolume }
     SoundEffect { id: noAnswerSound; source: "qrc:/gui/assets/noanswer.wav"; volume: window.s.soundVolume }
     SoundEffect { id: previewSound; source: "qrc:/gui/assets/meow.wav"; volume: window.s.soundVolume }
     Timer { id: previewTimer; interval: 150; onTriggered: { if(window.s.sounds && !previewSound.playing) previewSound.play() } }
+    Timer { id: achievementCue; interval: 180; onTriggered: { if(!window.s.sounds) return; if(rightSound.playing || wrongSound.playing || fanfareSound.playing || catSound.playing || endSound.playing || opening.playing || noAnswerSound.playing || previewSound.playing) restart(); else achievementSound.play() } }
+    SoundEffect { id: achievementSound; source: "qrc:/gui/assets/achievement.wav"; volume: window.s.soundVolume }
     SoundEffect { id: opening; source: "qrc:/gui/assets/open.wav"; volume: window.s.soundVolume }
     SoundEffect { id: rightSound; source: "qrc:/gui/assets/right.wav"; volume: window.s.soundVolume }
     SoundEffect { id: wrongSound; source: "qrc:/gui/assets/wrong.wav"; volume: window.s.soundVolume }
@@ -352,7 +369,7 @@ ApplicationWindow {
             RetroSlider { objectName: "musicSlider"; monochrome: true; width: 430; from: 0; to: 1; value: window.s.musicVolume; onMoved: game.setAudio(window.s.music,window.s.sounds,value,window.s.soundVolume) }
             RetroCheckBox { monochrome: true; text: "Звуки вопросов и ответов"; checked: window.s.sounds; onClicked: game.setAudio(window.s.music,checked,window.s.musicVolume,window.s.soundVolume) }
             RetroSlider { objectName: "soundSlider"; monochrome: true; width: 430; from: 0; to: 1; value: window.s.soundVolume; onMoved: { game.setAudio(window.s.music,window.s.sounds,window.s.musicVolume,value); if(!previewTimer.running && !previewSound.playing) previewTimer.start() } }
-            RetroCheckBox { objectName: "fullScreenToggle"; monochrome: true; text: "Полноэкранный режим · F11"; checked: window.s.fullScreen; onClicked: window.setFullScreen(checked) }
+            RetroCheckBox { objectName: "fullScreenToggle"; monochrome: true; text: "Полноэкранный режим"; checked: window.s.fullScreen; onClicked: window.setFullScreen(checked) }
             RetroCheckBox { monochrome: true; text: "Выпуклый экран"; checked: window.s.curvature; onClicked: game.setCurvature(checked) }
             RetroCheckBox { monochrome: true; text: "Экранные помехи"; checked: window.s.effects; onClicked: game.setEffects(checked) }
         }

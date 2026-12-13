@@ -4,6 +4,8 @@
 #include <QVariantList>
 #include <QSettings>
 #include <QTimer>
+#include <optional>
+#include "AchievementEvent.h"
 #include "BoardSession.h"
 #include "Database.h"
 #include "Game.h"
@@ -17,6 +19,8 @@ public:
     explicit GameController(QObject* parent = nullptr);
     QVariantMap state() const;
     QVariantList categories() const;
+    std::optional<achievements::AnswerEvent> achievementAnswer(achievements::AnswerOutcome outcome) const;
+    int achievementRound() const { return board.GetRound(); }
     Q_INVOKABLE void startClassic(const QString& name);
     Q_INVOKABLE int availableQuestions(const QVariantList& ids, int minCost, int maxCost) const;
     Q_INVOKABLE void startTraining(const QString& name, const QVariantList& ids, int minCost, int maxCost, int count);
@@ -45,7 +49,11 @@ signals:
     void modeFinished();
     void trainingStarted();
     void responseSubmitted(bool correct);
+    void achievementAnswerProcessed(achievements::AnswerEvent answer);
+    void achievementSessionStarted(achievements::SessionKind kind, int totalQuestions);
+    void achievementSessionEnded(achievements::SessionEnd end);
 private:
+    void notifyAchievementAnswer(achievements::AnswerOutcome outcome);
     void reset(const QString& name, bool training);
     void present();
     void saveResult();

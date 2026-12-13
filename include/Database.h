@@ -10,6 +10,8 @@
 
 std::vector<std::string> SplitString(const std::string& str, char delimiter);
 
+namespace achievements { class AchievementRepository; }
+
 class Database {
 public:
     Database(const std::string& db_path);
@@ -20,6 +22,7 @@ public:
     void LoadQuestions(DataManager<IQuestion>& question_manager);
 
 private:
+    friend class achievements::AchievementRepository;
     sqlite3* db;
 };
 

@@ -26,12 +26,6 @@ add_custom_command(
     COMMENT "Cleaning up the old game_data.db database file before a new build..."
 )
 
-add_custom_command(
-    TARGET OwnGame POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:OwnGame>/assets"
-    COMMENT "Copying 'assets' next to the executable file..."
-)
-
 include(FetchContent)
 FetchContent_Declare(
     googletest
@@ -43,7 +37,8 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(UnitTests tests/tests.cpp tests/gui_core_tests.cpp)
+add_executable(UnitTests tests/tests.cpp tests/gui_core_tests.cpp tests/achievement_tests.cpp
+    tests/achievement_recovery_tests.cpp)
 target_link_libraries(UnitTests PRIVATE OwnGameCore GTest::gtest_main)
 
 include(GoogleTest)
@@ -52,25 +47,27 @@ option(OWNGAME_BUILD_GUI "Build the Qt 6 retro desktop interface" OFF)
 if(OWNGAME_BUILD_GUI)
     find_package(Qt6 6.5 REQUIRED COMPONENTS Quick QuickControls2 Multimedia)
     set(CMAKE_AUTOMOC ON)
-    qt_add_executable(OwnGameGui gui/main.cpp gui/GameController.cpp gui/GameController.h)
+    set(ACHIEVEMENT_GUI_SOURCES
+        gui/CatCompanion.cpp gui/CatCompanion.h
+        gui/AchievementIntegration.cpp gui/AchievementIntegration.h
+        gui/AchievementModel.cpp gui/AchievementModel.h)
+    qt_add_executable(OwnGameGui gui/main.cpp gui/GameController.cpp gui/GameController.h ${ACHIEVEMENT_GUI_SOURCES})
     target_link_libraries(OwnGameGui PRIVATE OwnGameCore Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia)
     qt_add_resources(OwnGameGui "gui_resources" PREFIX "/" FILES
-        gui/shaders/curved.frag.qsb gui/qml/Main.qml gui/qml/RetroButton.qml gui/qml/RetroSlider.qml gui/qml/BroadcastNoise.qml gui/qml/IconArtwork.qml gui/qml/RetroCheckBox.qml gui/qml/Television.qml gui/qml/Cat.qml
-        gui/assets/background.mp3 gui/assets/cat.wav gui/assets/fanfare.wav gui/assets/noanswer.wav gui/assets/roundEnd.wav gui/assets/meow.wav gui/assets/open.wav gui/assets/right.wav gui/assets/wrong.wav gui/assets/cat.png gui/assets/Oswald.ttf gui/assets/OFL-Oswald.txt)
-    add_custom_command(TARGET OwnGameGui POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:OwnGameGui>/assets")
+        gui/shaders/curved.frag.qsb gui/qml/CategoryIcon.qml gui/qml/GearPreview.qml gui/qml/AchievementScreen.qml gui/qml/AchievementToast.qml gui/qml/Main.qml gui/qml/RetroButton.qml gui/qml/RetroSlider.qml gui/qml/BroadcastNoise.qml gui/qml/IconArtwork.qml gui/qml/RetroCheckBox.qml gui/qml/Television.qml gui/qml/Cat.qml
+        gui/assets/achievement.wav gui/assets/background.mp3 gui/assets/cat.wav gui/assets/fanfare.wav gui/assets/noanswer.wav gui/assets/roundEnd.wav gui/assets/meow.wav gui/assets/open.wav gui/assets/right.wav gui/assets/wrong.wav gui/assets/cat.png gui/assets/Oswald.ttf gui/assets/OFL-Oswald.txt)
 endif()
 
 if(OWNGAME_BUILD_GUI)
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    qt_add_executable(GuiTests tests/gui_integration_tests.cpp gui/GameController.cpp gui/GameController.h)
+    qt_add_executable(GuiTests tests/achievement_view_tests.cpp tests/gui_integration_tests.cpp tests/achievement_gui_tests.cpp
+        tests/achievement_recovery_gui_tests.cpp
+        gui/GameController.cpp gui/GameController.h ${ACHIEVEMENT_GUI_SOURCES})
     target_include_directories(GuiTests PRIVATE gui)
     target_link_libraries(GuiTests PRIVATE OwnGameCore GTest::gtest Qt6::Quick Qt6::QuickControls2 Qt6::Multimedia Qt6::Test)
     qt_add_resources(GuiTests "test_gui_resources" PREFIX "/" FILES
-        gui/shaders/curved.frag.qsb gui/qml/Main.qml gui/qml/RetroButton.qml gui/qml/RetroSlider.qml gui/qml/BroadcastNoise.qml gui/qml/IconArtwork.qml gui/qml/RetroCheckBox.qml gui/qml/Television.qml gui/qml/Cat.qml
-        gui/assets/background.mp3 gui/assets/cat.wav gui/assets/fanfare.wav gui/assets/noanswer.wav gui/assets/roundEnd.wav gui/assets/meow.wav gui/assets/open.wav gui/assets/right.wav gui/assets/wrong.wav gui/assets/cat.png gui/assets/Oswald.ttf)
-    add_custom_command(TARGET GuiTests POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:GuiTests>/assets")
+        gui/shaders/curved.frag.qsb gui/qml/CategoryIcon.qml gui/qml/GearPreview.qml gui/qml/AchievementScreen.qml gui/qml/AchievementToast.qml gui/qml/Main.qml gui/qml/RetroButton.qml gui/qml/RetroSlider.qml gui/qml/BroadcastNoise.qml gui/qml/IconArtwork.qml gui/qml/RetroCheckBox.qml gui/qml/Television.qml gui/qml/Cat.qml
+        gui/assets/achievement.wav gui/assets/background.mp3 gui/assets/cat.wav gui/assets/fanfare.wav gui/assets/noanswer.wav gui/assets/roundEnd.wav gui/assets/meow.wav gui/assets/open.wav gui/assets/right.wav gui/assets/wrong.wav gui/assets/cat.png gui/assets/Oswald.ttf)
     add_test(NAME GuiIntegration COMMAND GuiTests)
     set_tests_properties(GuiIntegration PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
@@ -80,4 +77,19 @@ if(OWNGAME_BUILD_GUI AND WIN32)
     set_target_properties(OwnGameGui PROPERTIES WIN32_EXECUTABLE TRUE)
     target_sources(OwnGameGui PRIVATE gui/app.rc)
     target_include_directories(OwnGameGui PRIVATE gui)
+endif()
+
+# All executables share the default runtime directory. Copy resources once per
+# build instead of racing multiple POST_BUILD copy_directory commands.
+if(CMAKE_CONFIGURATION_TYPES)
+    set(OWNGAME_ASSET_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>/assets")
+else()
+    set(OWNGAME_ASSET_DIR "${CMAKE_CURRENT_BINARY_DIR}/assets")
+endif()
+add_custom_target(OwnGameAssets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets" "${OWNGAME_ASSET_DIR}")
+add_dependencies(OwnGame OwnGameAssets)
+if(OWNGAME_BUILD_GUI)
+    add_dependencies(OwnGameGui OwnGameAssets)
+    add_dependencies(GuiTests OwnGameAssets)
 endif()

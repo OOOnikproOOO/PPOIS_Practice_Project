@@ -69,17 +69,36 @@ QVariantMap GameController::state() const {
     }
     return s;
 }
+
+std::optional<achievements::AnswerEvent> GameController::achievementAnswer(achievements::AnswerOutcome outcome) const {
+    if (!current || !answered) return std::nullopt;
+    return achievements::AnswerEvent{
+        questionSerial, current->GetCategoryId(), training ? 0 : board.GetRound(),
+        training ? -1 : pendingCell, current->GetCost(),
+        training ? trainingScore : game.GetSession().GetScore(),
+        dynamic_cast<const CatQuestion*>(current.get()) != nullptr, outcome
+    };
+}
+
+void GameController::notifyAchievementAnswer(achievements::AnswerOutcome outcome) {
+    if (const auto answer = achievementAnswer(outcome)) emit achievementAnswerProcessed(*answer);
+}
+
 void GameController::reset(const QString& name, bool isTraining) {
     roundTimer.stop();
     player = name.trimmed().isEmpty() ? "Игрок" : name.trimmed().left(24);
     settings.setValue("player", player);
     training = isTraining; game = Game(); trainingSession = TrainingSession(); current.reset();
     answerViewed = false; error.clear(); mistakes.clear(); answerText.clear(); trainingScore = 0; saved = false; answered = false;
+    emit achievementSessionEnded(achievements::SessionEnd::Abandoned);
 }
 void GameController::startClassic(const QString& name) {
     reset(name, false);
     board.Reset(categoryData.GetAll(), questionData.GetAll());
-    if (board.NextBoard()) screen = "board";
+    if (board.NextBoard()) {
+        screen = "board";
+        emit achievementSessionStarted(achievements::SessionKind::Classic, 0);
+    }
     else { screen = "menu"; error = "Для раунда нужны шесть полных тем табло и три темы для котов."; }
     emit changed();
     if(screen == "board") emit roundStarted(board.GetRound());
@@ -95,7 +114,14 @@ void GameController::startTraining(const QString& name, const QVariantList& ids,
     reset(name, true);
     TrainingSettings config; config.min_cost = minCost; config.max_cost = maxCost; config.question_count = count;
     for (const auto& id : ids) config.category_ids.push_back(id.toInt());
-    try { trainingSession.Generate(questionData.GetAll(), config); current = trainingSession.GetCurrentQuestion(); present(); emit trainingStarted(); }
+    try {
+        trainingSession.Generate(questionData.GetAll(), config);
+        current = trainingSession.GetCurrentQuestion();
+        emit achievementSessionStarted(ids.isEmpty() ? achievements::SessionKind::RandomTraining
+                                                     : achievements::SessionKind::Training,
+                                       trainingSession.GetQuestionCount());
+        present(); emit trainingStarted();
+    }
     catch (const std::exception& e) { error = QString::fromUtf8(e.what()); emit changed(); }
 }
 void GameController::select(int cell) {
@@ -126,12 +152,16 @@ void GameController::submit(const QString& input) {
     } else correct = game.AnswerQuestion(current, accepted.toStdString());
     answerViewed = revealing; answerText = text; answered = true;
     if (!correct) mistakes << QVariantMap{{"theme", categoryName(current->GetCategoryId())}, {"text", QString::fromStdString(current->GetText())}, {"answer", QString::fromStdString(current->GetPrimaryAnswer())}};
+    using achievements::AnswerOutcome;
+    notifyAchievementAnswer(revealing ? AnswerOutcome::Skipped :
+                            correct ? AnswerOutcome::Correct : AnswerOutcome::Incorrect);
     emit changed(); if(!revealing) emit responseSubmitted(correct);
 }
 void GameController::revealAnswer() {
     if (screen != "question" || answered || !current) return;
     if (training) { revealing = true; submit(""); revealing = false; emit answerRevealed(); return; }
     answerViewed = true; correct = false; answered = true; answerText.clear();
+    notifyAchievementAnswer(achievements::AnswerOutcome::Skipped);
     emit changed(); emit answerRevealed();
 }
 void GameController::advance() {
@@ -157,13 +187,30 @@ void GameController::saveResult() {
     settings.setValue("history", QJsonDocument(QJsonArray::fromVariantList(history)).toJson(QJsonDocument::Compact));
     saved = true;
 }
-void GameController::finish() { if(screen == "board" || screen == "question" || screen == "cat") emit modeFinished(); roundTimer.stop(); if (screen == "board" || screen == "question" || screen == "cat" || screen == "roundEnd") saveResult(); current.reset(); screen = "results"; emit changed(); }
-void GameController::menu() { if(screen == "board" || screen == "question" || screen == "cat") emit modeFinished(); roundTimer.stop(); if (screen == "board" || screen == "question" || screen == "cat" || screen == "roundEnd") saveResult(); current.reset(); error.clear(); screen = "menu"; emit changed(); }
+void GameController::finish() {
+    if(screen == "board" || screen == "question" || screen == "cat") emit modeFinished();
+    roundTimer.stop();
+    const bool active = screen == "board" || screen == "question" || screen == "cat" || screen == "roundEnd";
+    if (active) saveResult();
+    current.reset(); screen = "results";
+    if (active) emit achievementSessionEnded(achievements::SessionEnd::Finished);
+    emit changed();
+}
+void GameController::menu() {
+    if(screen == "board" || screen == "question" || screen == "cat") emit modeFinished();
+    roundTimer.stop();
+    if (screen == "board" || screen == "question" || screen == "cat" || screen == "roundEnd") saveResult();
+    current.reset(); error.clear(); screen = "menu";
+    emit achievementSessionEnded(achievements::SessionEnd::Abandoned);
+    emit changed();
+}
 void GameController::showHistory() { screen = "history"; emit changed(); }
 void GameController::reviewMistakes() {
     if (!training || screen != "results" || trainingSession.GetMistakes().empty()) return;
     trainingSession = trainingSession.CreateMistakesReview(); mistakes.clear(); trainingScore = 0; saved = false;
-    current = trainingSession.GetCurrentQuestion(); present();
+    current = trainingSession.GetCurrentQuestion();
+    emit achievementSessionStarted(achievements::SessionKind::MistakesReview, trainingSession.GetQuestionCount());
+    present();
 }
 void GameController::setEffects(bool on) { effects = on; settings.setValue("effects", on); emit changed(); }
 
@@ -174,6 +221,12 @@ void GameController::setAudio(bool m, bool s, double mv, double sv) {
 
 void GameController::setCurvature(bool on) { curvature=on; settings.setValue("curvature",on); emit changed(); }
 
-void GameController::shutdown() { roundTimer.stop(); if(screen=="board" || screen=="question" || screen=="cat" || screen=="roundEnd") saveResult(); current.reset(); screen="farewell"; emit changed(); emit modeFinished(); }
+void GameController::shutdown() {
+    roundTimer.stop();
+    if(screen=="board" || screen=="question" || screen=="cat" || screen=="roundEnd") saveResult();
+    current.reset(); screen="farewell";
+    emit achievementSessionEnded(achievements::SessionEnd::Abandoned);
+    emit changed(); emit modeFinished();
+}
 
 void GameController::setFullScreen(bool on) { fullScreen=on; settings.setValue("fullScreen",on); emit changed(); }
