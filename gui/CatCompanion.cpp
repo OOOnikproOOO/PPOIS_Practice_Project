@@ -9,8 +9,9 @@ CatCompanion::CatCompanion(AchievementModel& m,QObject* parent):QObject(parent),
         settings.setValue("cat/head","none");
         settings.setValue("cat/face","eyepatch");
     }
-    if(settings.value("cat/outfit")=="scarf") settings.setValue("cat/outfit","kimono");
-    if(settings.value("cat/outfit")=="sweater") settings.setValue("cat/outfit","kimono");
+    if(settings.value("cat/outfit")=="scarf") settings.setValue("cat/outfit","bandana");
+    if(settings.value("cat/outfit")=="sweater") settings.setValue("cat/outfit","bandana");
+    if(settings.value("cat/outfit")=="kimono") settings.setValue("cat/outfit","bandana");
     connect(&model,&AchievementModel::changed,this,&CatCompanion::changed);
 }
 bool CatCompanion::complete(const QString& category) const {
@@ -34,7 +35,7 @@ QVariantList CatCompanion::wardrobe() const {
         result<<QVariantMap{{"id",id},{"name",name},{"slot",slot},{"category",category},{"unlocked",open},{"equipped",settings.value("cat/"+slot,slot=="head"?"scholar":"none")==id}};
     };
     item("none","Без головного убора","head",""); item("scholar","Академическая шапочка","head","");
-    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("kimono","Кимоно эрудита","outfit","");
+    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Бандана эрудита","outfit","");
     item("bow","Бабочка эрудита","outfit","basic"); item("glasses","Очки профессора","face","mastery");
     item("laurel","Лавровый венок","head","game"); item("eyepatch","Повязка искателя знаний","face","training");
     item("cape","Мантия коллекционера","outfit","extra"); item("foil","Шапочка из фольги","head","pet");
