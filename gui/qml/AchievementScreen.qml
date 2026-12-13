@@ -17,7 +17,12 @@ Item {
         previewFace=companionModel ? companionModel.face : "none"
         previewOutfit=companionModel ? companionModel.outfit : "none"
     }
-    function reset() { wardrobeOpen=false; chapter=""; wardrobeSlot="outfit"; loadSavedLook() }
+    function reset() { categoryFlickReset(); wardrobeOpen=false; chapter=""; wardrobeSlot="outfit"; loadSavedLook() }
+    function categoryFlickReset() { let flick=categoryScrollFlick; if(flick) flick.contentY=0 }
+    onChapterChanged: if(chapter) Qt.callLater(function() {
+        let index=chapters.findIndex(c=>c.id===chapter)
+        categorySideFlick.contentY=Math.max(0,Math.min(index*77,categorySideFlick.contentHeight-categorySideFlick.height))
+    })
     onWardrobeOpenChanged: if(wardrobeOpen) loadSavedLook()
     function selected(slot) { return slot==="head" ? previewHead : slot==="face" ? previewFace : previewOutfit }
     function tryOn(slot,id) { if(slot==="head") previewHead=id; else if(slot==="face") previewFace=id; else previewOutfit=id }
@@ -59,34 +64,42 @@ Item {
     function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
     Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
     RetroButton {
-        objectName:"wardrobeButton";anchors.right:screen.wardrobeOpen||screen.chapter ? parent.right : categoriesGrid.right;y:0
+        objectName:"wardrobeButton";anchors.right:parent.right;anchors.rightMargin:screen.wardrobeOpen||screen.chapter?0:16;y:0
         text:screen.wardrobeOpen||screen.chapter ? "К КАТЕГОРИЯМ" : "ГАРДЕРОБ КОТА"
         font.pixelSize:screen.wardrobeOpen||screen.chapter ? 24 : 34
         implicitHeight:screen.wardrobeOpen||screen.chapter ? 44 : 66
         implicitWidth:screen.wardrobeOpen||screen.chapter ? 220 : 340
         onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true}
     }
-    Grid {id:categoriesGrid;y:96;columns:4;columnSpacing:16;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
+    ScrollView {x:0;y:96;width:1168;height:464;visible:!screen.chapter&&!screen.wardrobeOpen;clip:true
+        Flickable {id:categoryScrollFlick;objectName:"categoryFlick";contentWidth:width;contentHeight:categoriesGrid.height;flickableDirection:Flickable.VerticalFlick;clip:true
+        Grid {id:categoriesGrid;columns:3;columnSpacing:18;rowSpacing:20
         Repeater {model:screen.chapters
-            Rectangle {required property var modelData;width:276;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
-                CategoryIcon {x:16;y:23;width:40;height:40;kind:parent.modelData.id}
-                Text {x:68;y:22;width:192;elide:Text.ElideRight;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:26;font.bold:true}
-                Text {x:68;y:66;text:screen.percent(parent.modelData.id)+"%";color:"#91baaf";font.pixelSize:26}
-                Rectangle {x:16;y:134;width:244;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*screen.percent(parent.parent.modelData.id)/100;color:"#d8c77d"}}
+            Rectangle {required property var modelData;width:372;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
+                CategoryIcon {x:23;y:23;width:52;height:52;kind:parent.modelData.id}
+                Text {x:92;y:22;width:260;elide:Text.ElideRight;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:30;font.bold:true}
+                Text {x:92;y:66;text:screen.percent(parent.modelData.id)+"%";color:"#91baaf";font.pixelSize:26}
+                Rectangle {x:23;y:134;width:326;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*screen.percent(parent.parent.modelData.id)/100;color:"#d8c77d"}}
                 MouseArea {id:area;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
             }
         }
     }
+    }
+    }
     Item {x:0;y:88;width:1168;height:470;visible:screen.chapter.length>0&&!screen.wardrobeOpen
-        Column {width:260;spacing:8
+        ScrollView {x:0;y:0;width:260;height:470;clip:true
+        Flickable {id:categorySideFlick;objectName:"categorySidebar";contentWidth:width;contentHeight:categoryList.height;flickableDirection:Flickable.VerticalFlick;clip:true
+        Column {id:categoryList;width:260;spacing:9
             Repeater {model:screen.chapters
-                Rectangle {required property var modelData;width:260;height:50;color:screen.chapter===modelData.id?"#34465b":navMouse.containsMouse?"#203655":"#10213b";border.color:screen.chapter===modelData.id?"#d5c58a":"#415577"
-                    CategoryIcon {x:12;y:10;width:30;height:30;kind:parent.modelData.id}
-                    Text {x:54;y:1;width:194;text:parent.modelData.name;font.pixelSize:21;color:"#e8dca8";elide:Text.ElideRight}
-                    Text {x:54;y:29;text:screen.percent(parent.modelData.id)+"%";font.pixelSize:15;color:"#92b9ac"}
+                Rectangle {required property var modelData;width:260;height:68;color:screen.chapter===modelData.id?"#34465b":navMouse.containsMouse?"#203655":"#10213b";border.color:screen.chapter===modelData.id?"#d5c58a":"#415577"
+                    CategoryIcon {x:12;y:16;width:36;height:36;kind:parent.modelData.id}
+                    Text {x:60;y:7;width:188;text:parent.modelData.name;font.pixelSize:24;color:"#e8dca8";elide:Text.ElideRight}
+                    Text {x:60;y:39;text:screen.percent(parent.modelData.id)+"%";font.pixelSize:19;color:"#92b9ac"}
                     MouseArea {id:navMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
                 }
             }
+        }
+        }
         }
         Rectangle {x:280;y:0;width:880;height:105;color:"#142640";border.color:"#716f58"
             Text {x:20;y:10;text:"ПРОГРЕСС КАТЕГОРИИ";color:"#d8cd9a";font.pixelSize:22}

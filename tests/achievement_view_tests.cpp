@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QSettings>
 #include <QTest>
+#include <QWheelEvent>
 #include <QDir>
 #include "GameController.h"
 #include "AchievementIntegration.h"
@@ -48,6 +49,13 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_EQ(window->property("page").toString(),"achievements");
         auto screen=window->findChild<QObject*>("achievementScreen"); ASSERT_NE(screen,nullptr);
         EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),8); capture("achievement-categories");
+        auto categoryFlick=window->findChild<QObject*>("categoryFlick"); ASSERT_NE(categoryFlick,nullptr);
+        EXPECT_GT(categoryFlick->property("contentHeight").toReal(),categoryFlick->property("height").toReal());
+        QWheelEvent wheel(QPointF(600,400),window->mapToGlobal(QPoint(600,400)),QPoint(),QPoint(0,-120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
+        QCoreApplication::sendEvent(window,&wheel);
+        QTRY_VERIFY(categoryFlick->property("contentY").toReal()>0);
+
+        categoryFlick->setProperty("contentY",categoryFlick->property("contentHeight").toReal()-categoryFlick->property("height").toReal()); capture("achievement-categories-bottom");
         screen->setProperty("chapter","pirate"); EXPECT_EQ(EntryCount(screen),3); capture("pirate-collection");
         screen->setProperty("chapter","scholar"); EXPECT_EQ(EntryCount(screen),3); capture("scholar-collection");
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
