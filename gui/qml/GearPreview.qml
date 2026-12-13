@@ -20,7 +20,7 @@ Canvas {
             }
         }
         if(item==="eyepatch") {
-            c.lineWidth=5;c.strokeStyle="#99acb4";c.beginPath();c.moveTo(12,44);c.lineTo(38,50);c.moveTo(76,62);c.lineTo(88,85);c.lineTo(110,75);c.stroke()
+            c.lineWidth=5;c.strokeStyle="#99acb4";c.beginPath();c.moveTo(65,33);c.lineTo(103,8);c.moveTo(44,59);c.lineTo(20,88);c.stroke()
             poly([34,29,60,21,84,34,81,62,59,80,36,63],"#303854")
             c.beginPath();c.moveTo(47,39);c.lineTo(70,59);c.moveTo(70,39);c.lineTo(47,59);c.stroke()
         }
@@ -29,6 +29,8 @@ Canvas {
             poly([36,13,60,44,79,20,84,13,64,52,48,69,39,62,54,43,31,19],"#e0b69b")
             poly([31,59,89,59,91,71,29,71],"#76515c")
             poly([56,58,66,58,67,73,55,73],"#a88778")
+            poly([33,29,44,37,42,76,20,78,23,48],"#b56e64")
+            poly([87,29,76,37,78,76,100,78,97,48],"#b56e64")
         }
         if(item==="cape"){poly([44,15,76,15,108,85,12,85],"#65447e");poly([44,15,60,40,76,15],"#b9ae76")}
         if(item==="foil") {

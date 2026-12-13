@@ -55,8 +55,13 @@ Item {
                 poly([91,306,237,302,244,326,85,333],"#76515c")
                 poly([151,306,179,305,181,329,150,331],"#a88778")
                 poly([177,309,207,298,214,317,181,324],"#8c6570")
-                c.strokeStyle="#814e56";c.lineWidth=3
-                c.beginPath();c.moveTo(92,277);c.lineTo(81,339);c.moveTo(230,278);c.lineTo(250,338);c.moveTo(160,333);c.lineTo(154,349);c.stroke()
+                // Sleeves and forelegs sit in front of the obi, leaving only its centre visible.
+                poly([100,262,121,265,133,282,136,307,126,342,80,350,84,299,90,278],"#b56e64")
+                poly([211,258,230,272,242,295,252,344,214,350,201,322,201,285],"#b56e64")
+                poly([100,262,91,285,81,342,90,340,104,289,122,274],"#c88a76")
+                poly([230,272,241,295,252,344,243,345,228,296,210,270],"#a76260")
+                c.strokeStyle="#814e56";c.lineWidth=2
+                c.beginPath();c.moveTo(112,272);c.lineTo(125,287);c.moveTo(216,270);c.lineTo(208,286);c.moveTo(160,333);c.lineTo(154,349);c.stroke()
             }
             poly([78,345,129,337,149,356,140,367,72,367], "#85b5a1")
             poly([197,344,235,341,259,361,250,368,189,365], "#78a293")
@@ -94,9 +99,9 @@ Item {
             poly([147,214,175,212,162,231], "#bca5a2")
             c.strokeStyle = "#192e4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(161,229); c.lineTo(163,246); c.lineTo(138,239); c.moveTo(163,246); c.lineTo(187,237); c.stroke()
             if(cat.faceGear==="eyepatch") {
-                c.strokeStyle="#262d48";c.lineWidth=7;c.beginPath();
-                c.moveTo(68,177);c.lineTo(93,187);
-                c.moveTo(137,207);c.lineTo(159,242);c.lineTo(205,251);c.lineTo(248,233);c.stroke()
+                c.strokeStyle="#20283d";c.lineWidth=11;c.beginPath();
+                c.moveTo(130,167);c.lineTo(205,106);
+                c.moveTo(103,201);c.lineTo(81,236);c.stroke()
             }
             c.strokeStyle = "#bdd2ae"; c.lineWidth = 2
             for(let i=0;i<3;i++){ c.beginPath();c.moveTo(127,225+i*6);c.lineTo(42,211+i*15);c.moveTo(198,225+i*6);c.lineTo(284,210+i*15);c.stroke() }

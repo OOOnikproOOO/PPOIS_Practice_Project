@@ -198,5 +198,23 @@ TEST(AchievementView, CountersBecomeDatesOnlyAfterEveryStageIsComplete) {
     for(auto& state:states) if(state.definition.id==basic.front().toMap()["id"].toString().toStdString()) {state.progress=1;state.unlockedAtUtcMs=1704240000000LL;}
     model.Update(states,{});
     EXPECT_EQ(entries().front().toMap()["statusText"].toString(),"03.01.2024");
+    qreal sharedHeight=0;
+    for (const auto& category : {"basic","mastery","game","training","extra","pet"}) {
+        screen->setProperty("chapter",category); QTest::qWait(50);
+        for (const auto& entry : entries()) {
+            const auto id=entry.toMap()["id"].toString();
+            auto card=FindVisualItem(window->contentItem(),"achievementCard_"+id); ASSERT_NE(card,nullptr);
+            if(!sharedHeight) sharedHeight=card->height();
+            EXPECT_EQ(card->height(),sharedHeight); EXPECT_LE(card->height(),110);
+            for(const auto& prefix : {"achievementStars_","achievementCopy_","achievementStatus_"}) {
+                auto item=FindVisualItem(window->contentItem(),QString(prefix)+id); ASSERT_NE(item,nullptr);
+                EXPECT_NEAR(item->y()+item->height()/2,card->height()/2,0.5);
+                EXPECT_GE(item->y(),8); EXPECT_LE(item->y()+item->height(),card->height()-8);
+            }
+            auto copy=FindVisualItem(window->contentItem(),"achievementCopy_"+id);
+            for(auto child:copy->childItems()) EXPECT_LE(child->property("contentHeight").toReal(),child->height()+1);
+        }
+    }
+
     EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
 }

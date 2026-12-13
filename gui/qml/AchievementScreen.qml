@@ -72,10 +72,10 @@ Item {
             Rectangle {x:752;y:7;width:116;height:91;color:"#091933";border.color:screen.percent(screen.chapter)===100?"#d8c77d":"#475b76";GearPreview {anchors.fill:parent;anchors.margins:4;item:screen.rewardIds[screen.chapter]||"none"}}
         }
         ScrollView {x:280;y:120;width:880;height:350;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
-            Column {width:858;spacing:12
+            Column {width:858;spacing:10
                 Repeater {model:screen.entries
-                    Rectangle {required property var modelData;width:856;height:128;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
-                        Item {x:14;y:14;width:84;height:76
+                    Rectangle {required property var modelData;objectName:"achievementCard_"+modelData.id;width:856;height:104;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
+                        Item {objectName:"achievementStars_"+parent.modelData.id;x:14;anchors.verticalCenter:parent.verticalCenter;width:84;height:76
                             property int count: parent.modelData.stages.length
                             Repeater {model:parent.parent.modelData.stages
                                 Text {
@@ -91,11 +91,15 @@ Item {
                                 }
                             }
                         }
-                        Text {x:112;y:13;width:520;text:parent.modelData.name;color:"#eee1a5";font.pixelSize:28;font.bold:true;elide:Text.ElideRight}
-                        Text {x:112;y:55;width:520;height:60;text:parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:16;wrapMode:Text.WordWrap}
+                        Column {
+                            objectName:"achievementCopy_"+parent.modelData.id
+                            x:112;width:520;anchors.verticalCenter:parent.verticalCenter;spacing:2
+                            Text {width:parent.width;height:38;verticalAlignment:Text.AlignVCenter;text:parent.parent.modelData.name;color:"#eee1a5";font.pixelSize:26;font.bold:true;elide:Text.ElideRight}
+                            Text {width:parent.width;height:40;verticalAlignment:Text.AlignVCenter;text:parent.parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:16;wrapMode:Text.WordWrap}
+                        }
                         Text {
                             objectName:"achievementStatus_"+parent.modelData.id
-                            x:648;y:46;width:184;height:40
+                            x:648;anchors.verticalCenter:parent.verticalCenter;width:184;height:40
                             text:parent.modelData.statusText
                             color:parent.modelData.completed?"#e4d391":"#abc3bc"
                             font.pixelSize:22;horizontalAlignment:Text.AlignRight;verticalAlignment:Text.AlignVCenter
