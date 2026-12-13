@@ -347,7 +347,7 @@ ApplicationWindow {
     Connections { target: game; function onChanged() { if(!window.s.sounds) { window.stopCues(); opening.stop(); previewSound.stop() } if(window.s.music && backgroundMusic.playbackState !== MediaPlayer.PlayingState) backgroundMusic.play(); else if(!window.s.music && backgroundMusic.playbackState === MediaPlayer.PlayingState) backgroundMusic.pause() } }
     SoundEffect { id: catSound; source: "qrc:/gui/assets/cat.wav"; volume: window.s.soundVolume }
     SoundEffect { id: fanfareSound; source: "qrc:/gui/assets/fanfare.wav"; volume: window.s.soundVolume }
-    Timer { id: introRecovery; interval: 7650; onTriggered: window.introDucking=false }
+    Timer { id: introRecovery; interval: 6650; onTriggered: window.introDucking=false }
     Timer { id: gongRecovery; interval: 2000; onTriggered: window.gongDucking=false }
     SoundEffect { id: endSound; source: "qrc:/gui/assets/roundEnd.wav"; volume: window.s.soundVolume }
     SoundEffect { id: noAnswerSound; source: "qrc:/gui/assets/noanswer.wav"; volume: window.s.soundVolume }

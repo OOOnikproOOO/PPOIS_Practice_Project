@@ -21,7 +21,9 @@ bool CatCompanion::complete(const QString& category) const {
         int total=0; for(const auto& value:badges()) {auto a=value.toMap();if(a["category"]==category){++total;if(!a["unlocked"].toBool())return false;}}
         return total>0;
     }
-    int total=0; for(const auto& item:model.all()) { auto a=item.toMap(); if(a["category"]==category){++total;if(!a["unlocked"].toBool())return false;} } return total>0;
+    int total=0; for(const auto& item:model.all()) { auto a=item.toMap(); if(a["category"]==category && a["id"]!="collector"){++total;if(!a["unlocked"].toBool())return false;} }
+    if(category=="extra") for(const auto& item:badges()){auto a=item.toMap();if(a["id"].toString().startsWith("collector_") && !a["unlocked"].toBool())return false;}
+    return total>0;
 }
 QVariantList CatCompanion::badges() const {
     QVariantList result;
@@ -47,6 +49,13 @@ QVariantList CatCompanion::badges() const {
         auto date=settings.value("cat/unlock/"+QString(pair.id));
         result<<QVariantMap{{"id",pair.id},{"name",QString::fromUtf8(pair.name)},{"description",QString::fromUtf8(pair.description)},{"category",pair.category},{"target",2},{"progress",date.isValid()?2:progress},{"unlocked",date.isValid()},{"unlockedAt",date}};
     }
+    int collected=0;
+    for(const auto& value:model.all()){auto a=value.toMap();if(a["id"]!="collector" && a["unlocked"].toBool())++collected;}
+    for(const auto& value:result) if(value.toMap()["unlocked"].toBool()) ++collected;
+    for(const int target:{5,10,20}) {
+        const auto id=QString("collector_%1").arg(target);const auto date=settings.value("cat/unlock/"+id);
+        result<<QVariantMap{{"id",id},{"name","Коллекционер"},{"description",QString("Получить %1 достижений.").arg(target)},{"category","extra"},{"target",target},{"progress",date.isValid()?target:std::min(collected,target)},{"unlocked",date.isValid()},{"unlockedAt",date}};
+    }
     return result;
 }
 QVariantList CatCompanion::wardrobe() const {
@@ -67,9 +76,20 @@ QVariantList CatCompanion::wardrobe() const {
     });
     return result;
 }
-void CatCompanion::award(){ for(const auto& item:badges()){auto a=item.toMap();if(!a["unlocked"].toBool() && a["progress"].toInt()>=a["target"].toInt()){
-    auto date=QDateTime::currentDateTimeUtc(); settings.setValue("cat/unlock/"+a["id"].toString(),date);a["unlocked"]=true;a["unlockedAt"]=date;emit achievementUnlocked(a);
-}} emit changed(); }
+void CatCompanion::award() {
+    // Composite badges unlocked in this batch also count toward the collection.
+    bool newlyUnlocked;
+    do {
+        newlyUnlocked=false;
+        for(const auto& item:badges()) {auto a=item.toMap();
+            if(!a["unlocked"].toBool() && a["progress"].toInt()>=a["target"].toInt()) {
+                auto date=QDateTime::currentDateTimeUtc();settings.setValue("cat/unlock/"+a["id"].toString(),date);
+                a["unlocked"]=true;a["unlockedAt"]=date;emit achievementUnlocked(a);newlyUnlocked=true;
+            }
+        }
+    } while(newlyUnlocked);
+    emit changed();
+}
 void CatCompanion::pet(){ count=std::min(100,count+1);settings.setValue("cat/clicks",count);award(); }
 bool CatCompanion::saveLook(const QString& headId, const QString& faceId, const QString& outfitId) {
     const auto items=wardrobe();

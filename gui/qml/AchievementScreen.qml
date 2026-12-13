@@ -35,7 +35,7 @@ Item {
         {id:"pet",name:"Котология",icon:"♧",reward:"Шапочка из фольги"},
         {id:"pirate",name:"На абордаж!",reward:"Попутный ветер"},
         {id:"scholar",name:"Умный разговор",reward:"Воротничок ведущего"}]
-    readonly property var allEntries: (achievementModel ? achievementModel.all : []).concat(companionModel ? companionModel.badges : [])
+    readonly property var allEntries: (achievementModel ? achievementModel.all.filter(e=>e.id!=="collector") : []).concat(companionModel ? companionModel.badges : [])
     function summary(id) { let a=allEntries.filter(e=>e.category===id); return {total:a.length,earned:a.filter(e=>e.unlocked).length} }
     function chapterName() { let c=chapters.find(e=>e.id===chapter); return c ? c.name : "ДОСТИЖЕНИЯ" }
     function chapterReward() { let c=chapters.find(e=>e.id===chapter); return c ? c.reward : "" }
@@ -43,6 +43,7 @@ Item {
         if(["correct_100","correct_500","correct_1000"].indexOf(id)>=0) return "knowledge"
         if(["correct_streak_5","correct_streak_10"].indexOf(id)>=0) return "streak"
         if(["game_score_5000","game_score_10000"].indexOf(id)>=0) return "score"
+        if(id.indexOf("collector_")===0) return "collection"
         if(id.indexOf("pet_")===0) return "petting"
         return id
     }
@@ -53,7 +54,7 @@ Item {
             if(!row){row={id:key,name:a.name,stages:[]};groups.push(row)}
             row.stages.push(a)
         }
-        const names={knowledge:"Эрудит эфира",streak:"На волне",score:"Золотой эфир",petting:"Кототерапия"}
+        const names={knowledge:"Эрудит эфира",streak:"На волне",score:"Золотой эфир",petting:"Кототерапия",collection:"Коллекционер"}
         return groups.map(g=> {g.name=names[g.id]||g.name;g.earned=g.stages.filter(e=>e.unlocked).length;g.next=g.stages.find(e=>!e.unlocked)||g.stages[g.stages.length-1];
             g.completed=g.earned===g.stages.length;
             g.statusText=g.completed ? Qt.formatDateTime(new Date(Math.max.apply(null,g.stages.map(e=>new Date(e.unlockedAt).getTime()))),"dd.MM.yyyy") : g.next.progress+" / "+g.next.target;
@@ -149,7 +150,7 @@ Item {
     Item {anchors.fill:parent;visible:screen.wardrobeOpen
         Cat {objectName:"wardrobeCat";x:0;y:80;width:350;height:390;headGear:screen.previewHead;faceGear:screen.previewFace;outfitGear:screen.previewOutfit}
         RetroButton {objectName:"saveCatLook";x:35;y:480;implicitWidth:280;implicitHeight:48;text:"СОХРАНИТЬ";accent:true;enabled:screen.lookChanged&&screen.lookAvailable;onClicked:screen.companionModel.saveLook(screen.previewHead,screen.previewFace,screen.previewOutfit)}
-        Text {x:0;y:536;width:350;height:40;text:!screen.lookAvailable ? "Примерка закрытой вещи. Для сохранения заверши её категорию." : screen.lookChanged ? "Новый образ ещё не сохранён." : "Образ сохранён";color:screen.lookAvailable?"#a9c2bd":"#d5bb87";font.family:"DejaVu Sans";font.pixelSize:15;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
+        Text {x:0;y:536;width:350;height:40;text:!screen.lookAvailable ? "Примерка закрытой вещи" : screen.lookChanged ? "Новый образ ещё не сохранён." : "Образ сохранён";color:screen.lookAvailable?"#a9c2bd":"#d5bb87";font.family:"DejaVu Sans";font.pixelSize:15;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
         Row {x:390;y:88;spacing:12
             Repeater {model:[{id:"outfit",name:"ОДЕЖДА"},{id:"head",name:"ГОЛОВНЫЕ УБОРЫ"},{id:"face",name:"АКСЕССУАРЫ"}]
                 RetroButton {required property var modelData;objectName:"wardrobeTab_"+modelData.id;text:modelData.name;implicitWidth:238;implicitHeight:44;font.pixelSize:21;accent:screen.wardrobeSlot===modelData.id;onClicked:screen.wardrobeSlot=modelData.id}

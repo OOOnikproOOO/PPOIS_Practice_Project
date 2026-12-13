@@ -80,6 +80,8 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,locked->mapToScene(QPointF(locked->width()/2,locked->height()/2)).toPoint());
         auto save=FindVisualItem(window->contentItem(),"saveCatLook"); ASSERT_NE(save,nullptr);
         EXPECT_EQ(screen->property("previewHead").toString(),"laurel"); EXPECT_FALSE(save->isEnabled());
+        QTest::mouseMove(window,save->mapToScene(QPointF(save->width()/2,save->height()/2)).toPoint()); QTest::qWait(150);
+        EXPECT_FALSE(save->property("hovered").toBool());
         EXPECT_EQ(companion.head(),"foil"); capture("cat-locked-preview");
         auto empty=FindVisualItem(window->contentItem(),"wardrobeItem_head_none"); ASSERT_NE(empty,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,empty->mapToScene(QPointF(empty->width()/2,empty->height()/2)).toPoint());
@@ -317,4 +319,24 @@ TEST(CatCompanion, NewCollectionsUnlockOnlyAfterAllTheirChallengesAndSurviveRelo
     AchievementModel reloadedModel; CatCompanion reloaded(reloadedModel); EXPECT_EQ(reloaded.outfit(),"bandana");
     for(auto& state:states) state.unlockedAtUtcMs=123;
     model.Update(states,{}); EXPECT_TRUE(cat.saveLook("none","none","collar"));
+}
+
+TEST(CatCompanion, CollectorStagesExcludeThemselvesAndKeepTheirAcquisitionDates) {
+    QSettings().clear(); AchievementModel model; CatCompanion cat(model);
+    auto states=achievements::AchievementRules::States({},nullptr);
+    auto find=[&](const QString& id){for(auto value:cat.badges())if(value.toMap()["id"]==id)return value.toMap();return QVariantMap{};};
+    EXPECT_EQ(find("collector_5")["progress"].toInt(),0);
+    for(int i=0;i<5;++i) states[i].unlockedAtUtcMs=123;
+    model.Update(states,{});
+    EXPECT_TRUE(find("collector_5")["unlocked"].toBool());
+    EXPECT_FALSE(find("collector_10")["unlocked"].toBool());
+    EXPECT_EQ(find("collector_10")["progress"].toInt(),5);
+    const auto firstDate=find("collector_5")["unlockedAt"];
+    for(int i=0;i<9;++i) states[i].unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_TRUE(find("collector_10")["unlocked"].toBool()); EXPECT_FALSE(find("collector_20")["unlocked"].toBool());
+    for(auto& state:states) state.unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_TRUE(find("collector_20")["unlocked"].toBool());
+    EXPECT_EQ(find("collector_5")["unlockedAt"],firstDate);
+    AchievementModel savedModel; CatCompanion restored(savedModel);
+    for(const auto& value:restored.badges()) if(value.toMap()["id"].toString().startsWith("collector_")) EXPECT_TRUE(value.toMap()["unlocked"].toBool());
 }

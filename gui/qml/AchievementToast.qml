@@ -14,7 +14,7 @@ Item {
     function enqueue(entry) { let queue = pending.slice(); queue.push(entry); pending = queue; if(current === null) next() }
     function next() { let queue = pending.slice(); current = queue.length ? queue.shift() : null; pending = queue; if(visible) { lifetime.restart(); announceCurrent() } else lifetime.stop() }
     onVisibleChanged: { if(visible) { lifetime.restart(); announceCurrent() } else lifetime.stop() }
-    Connections { target: toast.achievementModel; function onAchievementUnlocked(achievement) { toast.enqueue(achievement) } }
+    Connections { target: toast.achievementModel; function onAchievementUnlocked(achievement) { if(achievement.id!=="collector") toast.enqueue(achievement) } }
     Connections { target: toast.companionModel; function onAchievementUnlocked(achievement) { toast.enqueue(achievement) } }
     Rectangle { anchors.fill: parent; color: "#102846"; border.color: "#c8b875"; border.width: 2 }
     Text { x: 18; y: 9; text: "ПОЛУЧЕНО ДОСТИЖЕНИЕ"; color: "#a6bdc9"; font.pixelSize: 17; font.letterSpacing: 1 }
