@@ -10,17 +10,28 @@ Canvas {
         if(item==="none"){c.beginPath();c.arc(60,50,28,0,7);c.moveTo(40,70);c.lineTo(80,30);c.stroke()}
         if(item==="scholar"){poly([12,36,60,14,108,36,60,58],"#b5b967");poly([34,48,60,58,86,48,86,67,60,77,34,67],"#354767");c.beginPath();c.moveTo(103,37);c.lineTo(103,78);c.stroke()}
         if(item==="bow"){poly([58,48,19,24,19,76],"#d8c17a");poly([62,48,101,24,101,76],"#d8c17a");poly([53,40,67,40,67,57,53,57],"#b79b55")}
-        if(item==="glasses"){c.strokeStyle="#111625";c.lineWidth=5;c.strokeRect(12,31,40,34);c.strokeRect(68,31,40,34);c.beginPath();c.moveTo(52,44);c.lineTo(68,44);c.stroke()}
+        if(item==="glasses") {
+            c.strokeStyle="#111625";c.lineWidth=6;c.strokeRect(12,31,40,34);c.strokeRect(68,31,40,34)
+            c.beginPath();c.moveTo(52,44);c.lineTo(68,44);c.stroke()
+            c.strokeStyle="#d2c890";c.lineWidth=2
+            c.strokeRect(9,28,46,40);c.strokeRect(15,34,34,28)
+            c.strokeRect(65,28,46,40);c.strokeRect(71,34,34,28)
+            c.beginPath();c.moveTo(55,41);c.lineTo(65,41);c.moveTo(55,47);c.lineTo(65,47);c.stroke()
+        }
         if(item==="laurel") {
+            c.save();c.translate(0,8)
             c.beginPath();c.arc(60,47,30,0.2,Math.PI-0.2);c.stroke()
             for(let i=0;i<4;i++) {
                 let x=28+i*7,y=65-i*12
                 poly([x,y,x-17,y-11,x-16,y-23,x-7,y-29,x+3,y-17],"#c7c080")
                 let z=120-x;poly([z,y,z+17,y-11,z+16,y-23,z+7,y-29,z-3,y-17],"#c7c080")
             }
+            c.restore()
         }
         if(item==="eyepatch") {
-            c.lineWidth=5;c.strokeStyle="#99acb4";c.beginPath();c.moveTo(65,33);c.lineTo(103,8);c.moveTo(44,59);c.lineTo(20,88);c.stroke()
+            c.lineWidth=7;c.strokeStyle="#d2c890";c.beginPath();c.moveTo(65,33);c.lineTo(103,8);c.moveTo(44,59);c.lineTo(20,88);c.stroke()
+            c.lineWidth=3;c.strokeStyle="#20283d";c.stroke()
+            c.lineWidth=2;c.strokeStyle="#d2c890"
             poly([34,29,60,21,84,34,81,62,59,80,36,63],"#303854")
             c.beginPath();c.moveTo(47,39);c.lineTo(70,59);c.moveTo(70,39);c.lineTo(47,59);c.stroke()
         }

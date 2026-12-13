@@ -157,7 +157,7 @@ Item {
                         Keys.onEnterPressed:screen.tryOn(modelData.slot,modelData.id)
                         Keys.onSpacePressed:screen.tryOn(modelData.slot,modelData.id)
                         GearPreview {x:60;y:12;width:118;height:100;item:card.modelData.id;opacity:card.modelData.unlocked||card.selected?1:0.65}
-                        Text {x:8;y:126;width:222;height:32;text:card.modelData.name;color:"#e3d6a5";font.pixelSize:22;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight}
+                        Text {x:8;y:126;width:222;height:32;text:card.modelData.name;color:card.modelData.unlocked?"#e3d6a5":"#879298";font.pixelSize:22;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight}
                         Canvas {x:208;y:10;width:20;height:24;visible:!card.modelData.unlocked;onPaint:{let c=getContext("2d");c.reset();c.strokeStyle="#a6b8bf";c.lineWidth=2;c.strokeRect(3,10,14,12);c.beginPath();c.arc(10,9,5,Math.PI,0);c.stroke()}}
                         MouseArea {id:itemMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{card.forceActiveFocus();screen.tryOn(card.modelData.slot,card.modelData.id)}}
                         ToolTip.visible:itemMouse.containsMouse&&!modelData.unlocked
