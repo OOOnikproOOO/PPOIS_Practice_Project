@@ -99,20 +99,23 @@ Item {
             poly([147,214,175,212,162,231], "#bca5a2")
             c.strokeStyle = "#192e4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(161,229); c.lineTo(163,246); c.lineTo(138,239); c.moveTo(163,246); c.lineTo(187,237); c.stroke()
             if(cat.faceGear==="eyepatch") {
+                // The strap disappears behind the head contour, just left of the ear.
+                c.save();c.beginPath();c.moveTo(74,139);
+                for(let p of [[120,107],[200,102],[250,154],[270,192],[244,246],[173,272],[102,251],[65,206]])c.lineTo(p[0],p[1]);
+                c.closePath();c.clip();
                 c.strokeStyle="#20283d";c.lineWidth=11;c.beginPath();
-                c.moveTo(130,167);c.lineTo(205,106);
-                c.moveTo(103,201);c.lineTo(81,236);c.stroke()
+                c.moveTo(130,167);c.lineTo(190,91);
+                c.moveTo(103,201);c.lineTo(81,236);c.stroke();c.restore()
+                // Cover the whole eye; both the patch and strap remain behind the whiskers.
+                poly([83,168,121,149,154,167,151,210,118,232,84,210],"#19243d")
+                poly([91,173,121,158,145,173,142,205,118,222,92,204],"#303854")
+                c.strokeStyle="#b6a57b";c.lineWidth=2;c.beginPath();c.moveTo(103,182);c.lineTo(130,198);c.moveTo(130,182);c.lineTo(103,198);c.stroke()
             }
             c.strokeStyle = "#bdd2ae"; c.lineWidth = 2
             for(let i=0;i<3;i++){ c.beginPath();c.moveTo(127,225+i*6);c.lineTo(42,211+i*15);c.moveTo(198,225+i*6);c.lineTo(284,210+i*15);c.stroke() }
             if(cat.faceGear==="glasses") {
                 c.strokeStyle="#111625";c.lineWidth=6;c.strokeRect(86,166,62,47);c.strokeRect(174,166,62,47);
                 c.beginPath();c.moveTo(148,185);c.lineTo(174,185);c.moveTo(86,177);c.lineTo(69,169);c.moveTo(236,177);c.lineTo(258,170);c.stroke()
-            }
-            if(cat.faceGear==="eyepatch") {
-                poly([86,169,121,155,150,170,146,207,118,225,89,207],"#19243d")
-                poly([94,174,121,164,141,175,137,202,118,215,98,201],"#303854")
-                c.strokeStyle="#b6a57b";c.lineWidth=2;c.beginPath();c.moveTo(103,182);c.lineTo(130,198);c.moveTo(130,182);c.lineTo(103,198);c.stroke()
             }
             if(cat.headGear==="laurel") {
                 c.strokeStyle="#9b9054";c.lineWidth=4;c.beginPath();c.moveTo(83,156);c.quadraticCurveTo(85,94,153,100);c.moveTo(246,151);c.quadraticCurveTo(240,92,174,100);c.stroke()
