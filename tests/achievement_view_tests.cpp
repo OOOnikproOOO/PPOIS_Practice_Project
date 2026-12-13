@@ -14,6 +14,12 @@
 #include "AchievementRules.h"
 
 namespace {
+QQuickItem* FindVisualItem(QQuickItem* root, const QString& name) {
+    if (root->objectName() == name) return root;
+    for (auto child : root->childItems())
+        if (auto match = FindVisualItem(child, name)) return match;
+    return nullptr;
+}
 int EntryCount(QObject* screen) {
     auto entries=screen->property("entries");
     return entries.metaType()==QMetaType::fromType<QJSValue>() ? entries.value<QJSValue>().toVariant().toList().size() : entries.toList().size();
@@ -31,7 +37,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         engine.rootContext()->setContextProperty("achievements",&integration.Model());
         engine.load(QUrl("qrc:/gui/qml/Main.qml")); ASSERT_EQ(engine.rootObjects().size(),1);
         auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
-        auto capture=[&](const QString& name){ QTest::qWait(400); auto destination=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR"); if(!destination.isEmpty()){QDir().mkpath(destination);EXPECT_TRUE(window->grabWindow().save(destination+"/"+name+".png"));} };
+        auto capture=[&](const QString& name){ QTest::mouseMove(window,QPoint(640,90)); QTest::qWait(400); auto destination=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR"); if(!destination.isEmpty()){QDir().mkpath(destination);EXPECT_TRUE(window->grabWindow().save(destination+"/"+name+".png"));} };
         auto button=window->findChild<QQuickItem*>("achievementsButton"); ASSERT_NE(button,nullptr);
         QTest::qWait(200);
         auto menuCat=window->findChild<QQuickItem*>("menuCat"); ASSERT_NE(menuCat,nullptr);
@@ -43,10 +49,17 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),6); capture("achievement-categories");
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
         screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
-        for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100);
+        for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
         EXPECT_TRUE(companion.equip("outfit:scarf")); EXPECT_TRUE(companion.equip("head:antenna"));
         EXPECT_FALSE(companion.equip("head:crown"));
         screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
+        auto headTab=FindVisualItem(window->contentItem(),"wardrobeTab_head"); ASSERT_NE(headTab,nullptr);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
+        EXPECT_EQ(screen->property("wardrobeSlot").toString(),"head"); capture("cat-headgear");
+        auto faceTab=FindVisualItem(window->contentItem(),"wardrobeTab_face"); ASSERT_NE(faceTab,nullptr);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,faceTab->mapToScene(QPointF(faceTab->width()/2,faceTab->height()/2)).toPoint());
+        EXPECT_EQ(screen->property("wardrobeSlot").toString(),"face"); capture("cat-accessories");
+        screen->setProperty("wardrobeSlot","outfit");
         game.startTraining("Тест",{1},100,100,1); game.submit(game.state()["primaryAnswer"].toString());
         QTRY_VERIFY(integration.Model().unlockedCount()>0);
         auto toast=window->findChild<QQuickItem*>("achievementToast"); ASSERT_NE(toast,nullptr); EXPECT_TRUE(toast->isVisible()); capture("achievement-notification");

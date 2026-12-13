@@ -34,43 +34,78 @@ Item {
         const names={knowledge:"Эрудит эфира",streak:"На волне",score:"Золотой эфир",petting:"Кототерапия"}
         return groups.map(g=> {g.name=names[g.id]||g.name;g.earned=g.stages.filter(e=>e.unlocked).length;g.next=g.stages.find(e=>!e.unlocked)||g.stages[g.stages.length-1];return g})
     }
-    Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:46;font.bold:true }
+    property string wardrobeSlot: "outfit"
+    readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"crown",training:"headphones",extra:"cape",pet:"antenna"})
+    function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
+    Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
     RetroButton { anchors.right:parent.right;y:4;text:screen.wardrobeOpen||screen.chapter ? "К КАТЕГОРИЯМ" : "ГАРДЕРОБ КОТА";font.pixelSize:20;implicitHeight:40;onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true} }
-    Grid { y:100;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
-        Repeater { model:screen.chapters
-            Rectangle { required property var modelData;width:372;height:205;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
-                readonly property var stats:screen.summary(modelData.id)
-                Text { x:22;y:14;text:parent.modelData.icon;font.family:"DejaVu Sans";font.pixelSize:50;color:"#dace8b" }
-                Text { x:92;y:22;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:30;font.bold:true }
-                Text { x:92;y:66;text:Math.round(parent.stats.earned/Math.max(1,parent.stats.total)*100)+"% · "+parent.stats.earned+" / "+parent.stats.total;color:"#91baaf";font.pixelSize:24 }
-                Rectangle {x:23;y:123;width:326;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*parent.parent.stats.earned/Math.max(1,parent.parent.stats.total);color:"#d8c77d"} }
-                Text {x:23;y:150;width:326;text:"Награда: "+parent.modelData.reward;color:parent.stats.earned===parent.stats.total?"#ded080":"#91a7c3";font.pixelSize:22;wrapMode:Text.WordWrap }
+    Grid {y:96;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
+        Repeater {model:screen.chapters
+            Rectangle {required property var modelData;width:372;height:205;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
+                CategoryIcon {x:23;y:23;width:52;height:52;kind:parent.modelData.id}
+                Text {x:92;y:22;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:30;font.bold:true}
+                Text {x:92;y:66;text:screen.percent(parent.modelData.id)+"%";color:"#91baaf";font.pixelSize:26}
+                Rectangle {x:23;y:120;width:326;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*screen.percent(parent.parent.modelData.id)/100;color:"#d8c77d"}}
+                Text {x:23;y:146;width:250;text:parent.modelData.reward;color:"#b7b68d";font.pixelSize:22;wrapMode:Text.WordWrap}
+                GearPreview {x:285;y:137;width:65;height:58;item:screen.rewardIds[parent.modelData.id]}
                 MouseArea {id:area;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
             }
         }
     }
-    Text { y:66;visible:screen.chapter.length>0&&!screen.wardrobeOpen;text:"За всю категорию — "+screen.chapterReward()+" для кота";color:"#9eb9c8";font.pixelSize:23 }
-    ScrollView {y:110;width:parent.width;height:450;clip:true;visible:screen.chapter.length>0&&!screen.wardrobeOpen;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
-        Column {width:1135;spacing:14
-            Repeater {model:screen.entries
-                Rectangle {required property var modelData;width:1128;height: modelData.stages.length>1?160:140;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
-                    Text {x:22;y:12;text:parent.modelData.name;color:"#eee1a5";font.pixelSize:29;font.bold:true}
-                    Row {x:780;y:12;spacing:9;Repeater {model:parent.parent.modelData.stages;Text {required property var modelData;text:"★";font.family:"DejaVu Sans";font.pixelSize:28;color:modelData.unlocked?"#ffe598":"#41516a";style:modelData.unlocked?Text.Outline:Text.Normal;styleColor:"#a48b43"} } }
-                    Text {x:22;y:56;width:1060;text:parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:17;wrapMode:Text.WordWrap}
-                    Rectangle {x:22;y:96;width:720;height:5;color:"#2d4262";Rectangle {height:parent.height;width:parent.width*parent.parent.modelData.next.progress/Math.max(1,parent.parent.modelData.next.target);color:"#8ab6a7"} }
-                    Text {x:780;y:85;text:parent.modelData.earned===parent.modelData.stages.length?"ПОЛУЧЕНО":parent.modelData.next.progress+" / "+parent.modelData.next.target;color:"#b6c4bd";font.pixelSize:23}
-                    Text {x:22;y:120;visible:parent.modelData.stages.length>1;text:parent.modelData.stages.map((s,i)=>(s.unlocked?"★ ":"☆ ")+s.target).join("      ");color:"#cabd88";font.pixelSize:20}
+    Item {x:0;y:88;width:1168;height:470;visible:screen.chapter.length>0&&!screen.wardrobeOpen
+        Column {width:260;spacing:9
+            Repeater {model:screen.chapters
+                Rectangle {required property var modelData;width:260;height:68;color:screen.chapter===modelData.id?"#34465b":navMouse.containsMouse?"#203655":"#10213b";border.color:screen.chapter===modelData.id?"#d5c58a":"#415577"
+                    CategoryIcon {x:12;y:16;width:36;height:36;kind:parent.modelData.id}
+                    Text {x:60;y:7;width:188;text:parent.modelData.name;font.pixelSize:24;color:"#e8dca8";elide:Text.ElideRight}
+                    Text {x:60;y:39;text:screen.percent(parent.modelData.id)+"%";font.pixelSize:19;color:"#92b9ac"}
+                    MouseArea {id:navMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
+                }
+            }
+        }
+        Rectangle {x:280;y:0;width:880;height:105;color:"#142640";border.color:"#716f58"
+            Text {x:20;y:10;text:"ПРОГРЕСС КАТЕГОРИИ";color:"#d8cd9a";font.pixelSize:22}
+            Text {x:620;y:10;text:screen.percent(screen.chapter)+"%";color:"#ebdfaa";font.pixelSize:30;font.bold:true}
+            Rectangle {x:20;y:47;width:690;height:5;color:"#304261";Rectangle {height:parent.height;width:parent.width*screen.percent(screen.chapter)/100;color:"#d8c77d"}}
+            Text {x:20;y:66;text:"Награда: "+screen.chapterReward();color:"#9eb9c4";font.pixelSize:22}
+            Rectangle {x:752;y:7;width:116;height:91;color:"#091933";border.color:screen.percent(screen.chapter)===100?"#d8c77d":"#475b76";GearPreview {anchors.fill:parent;anchors.margins:4;item:screen.rewardIds[screen.chapter]||"none"}}
+        }
+        ScrollView {x:280;y:120;width:880;height:350;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
+            Column {width:858;spacing:12
+                Repeater {model:screen.entries
+                    Rectangle {required property var modelData;width:856;height:modelData.stages.length>1?158:132;color:"#10213d";border.color:modelData.earned===modelData.stages.length?"#b6a36a":"#415577"
+                        Row {x:16;y:18;spacing:0;Repeater {model:parent.parent.modelData.stages
+                            Text {required property var modelData;text:"★";font.family:"DejaVu Sans";font.pixelSize:37;color:modelData.unlocked?"#ffe598":"#41516a";style:modelData.unlocked?Text.Outline:Text.Normal;styleColor:"#a48b43"}
+                        }}
+                        Text {x:158;y:13;width:675;text:parent.modelData.name;color:"#eee1a5";font.pixelSize:28;font.bold:true;elide:Text.ElideRight}
+                        Text {x:158;y:55;width:670;height:46;text:parent.modelData.next.description;color:"#b7c8db";font.family:"DejaVu Sans";font.pixelSize:16;wrapMode:Text.WordWrap}
+                        Rectangle {x:158;y:109;width:515;height:4;visible:parent.modelData.next.target>1;color:"#2d4262";Rectangle {height:parent.height;width:parent.width*parent.parent.modelData.next.progress/Math.max(1,parent.parent.modelData.next.target);color:"#8ab6a7"}}
+                        Text {x:694;y:98;visible:parent.modelData.next.target>1;text:parent.modelData.next.progress+" / "+parent.modelData.next.target;color:"#abc3bc";font.pixelSize:21}
+                        Text {x:158;y:128;visible:parent.modelData.stages.length>1;text:"Этапы: "+parent.modelData.stages.map(s=>s.target).join("  ·  ");color:"#aeb7a2";font.pixelSize:18}
+                    }
                 }
             }
         }
     }
     Item {anchors.fill:parent;visible:screen.wardrobeOpen
-        Cat {x:15;y:100;width:360;height:420;headGear:screen.companionModel?screen.companionModel.head:"scholar";faceGear:screen.companionModel?screen.companionModel.face:"none";outfitGear:screen.companionModel?screen.companionModel.outfit:"none"}
-        ScrollView {x:410;y:94;width:748;height:460;clip:true;contentWidth:availableWidth
-            Column {width:720;spacing:10;Repeater {model:screen.companionModel?screen.companionModel.wardrobe:[]
-                RetroButton {required property var modelData;width:710;height:54;text:(modelData.equipped?"✓ ":modelData.unlocked?"":"ЗАКРЫТО · ")+modelData.name+(modelData.unlocked?"":" · "+(screen.chapters.find(c=>c.id===modelData.category)||{name:"Котология"}).name);font.pixelSize:23;enabled:modelData.unlocked;accent:modelData.equipped;onClicked:screen.companionModel.equip(modelData.slot+":"+modelData.id)}
-            } }
+        Cat {x:0;y:110;width:350;height:410;headGear:screen.companionModel?screen.companionModel.head:"scholar";faceGear:screen.companionModel?screen.companionModel.face:"none";outfitGear:screen.companionModel?screen.companionModel.outfit:"none"}
+        Row {x:390;y:88;spacing:10
+            Repeater {model:[{id:"outfit",name:"ОДЕЖДА"},{id:"head",name:"ГОЛОВНЫЕ УБОРЫ"},{id:"face",name:"АКСЕССУАРЫ"}]
+                RetroButton {required property var modelData;objectName:"wardrobeTab_"+modelData.id;text:modelData.name;implicitWidth:245;implicitHeight:44;font.pixelSize:21;accent:screen.wardrobeSlot===modelData.id;onClicked:screen.wardrobeSlot=modelData.id}
+            }
+        }
+        ScrollView {x:390;y:150;width:774;height:410;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
+            Grid {width:750;columns:3;columnSpacing:12;rowSpacing:12
+                Repeater {model:screen.companionModel?screen.companionModel.wardrobe.filter(e=>e.slot===screen.wardrobeSlot):[]
+                    Rectangle {required property var modelData;width:238;height:190;color:modelData.equipped?"#283d4f":"#10213c";border.color:modelData.equipped?"#ddcc8b":"#4a5d78"
+                        GearPreview {x:60;y:8;width:118;height:96;item:parent.modelData.id;opacity:parent.modelData.unlocked?1:0.48}
+                        Text {x:8;y:107;width:222;height:32;text:parent.modelData.name;color:"#e3d6a5";font.pixelSize:22;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight}
+                        RetroButton {x:12;y:144;implicitWidth:214;implicitHeight:34;font.pixelSize:18;text:parent.modelData.equipped?"НАДЕТО":parent.modelData.unlocked?"НАДЕТЬ":"ЗАКРЫТО";enabled:parent.modelData.unlocked&&!parent.modelData.equipped;onClicked:screen.companionModel.equip(parent.modelData.slot+":"+parent.modelData.id)}
+                        MouseArea {anchors.fill:parent;enabled:!parent.modelData.unlocked;hoverEnabled:true;ToolTip.visible:containsMouse;ToolTip.text:"За категорию «"+(screen.chapters.find(c=>c.id===parent.modelData.category)||{name:"Котология"}).name+"»"}
+                    }
+                }
+            }
         }
     }
-    Text {y:565;width:parent.width;text:screen.achievementModel?screen.achievementModel.storageError:"";color:"#efb69e";font.pixelSize:17;wrapMode:Text.WordWrap}
+    Text {y:568;width:parent.width;text:screen.achievementModel?screen.achievementModel.storageError:"";color:"#efb69e";font.pixelSize:16;wrapMode:Text.WordWrap}
 }

@@ -1,0 +1,21 @@
+import QtQuick
+Canvas {
+    id: icon
+    property string kind: "basic"
+    property color ink: "#d8cb8c"
+    implicitWidth: 56; implicitHeight: 56
+    onKindChanged: requestPaint()
+    onInkChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onPaint: {
+        let c=getContext("2d");c.reset();c.scale(width/100,height/100);c.strokeStyle=ink;c.lineWidth=2.5*100/width;c.lineCap="round";c.lineJoin="round"
+        function line(p){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
+        function ring(x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.stroke()}
+        if(kind==="basic"){line([50,10,82,42,50,74,18,42,50,10]);line([35,62,27,90,50,80,73,90,65,62]);ring(50,42,12)}
+        if(kind==="mastery"){line([50,10,60,37,88,40,67,59,73,88,50,72,27,88,33,59,12,40,40,37,50,10]);ring(50,50,8)}
+        if(kind==="game"){line([24,90,76,90,70,78,67,35,78,35,78,13,65,13,65,23,55,23,55,13,45,13,45,23,35,23,35,13,22,13,22,35,33,35,30,78,24,90]);line([30,78,70,78])}
+        if(kind==="training"){line([14,20,43,20,50,27,57,20,86,20,86,82,57,82,50,89,43,82,14,82,14,20]);line([50,27,50,89]);line([24,37,39,37]);line([61,37,76,37]);line([24,52,39,52]);line([61,52,76,52])}
+        if(kind==="extra"){ring(50,50,33);ring(50,50,17);line([50,8,50,25]);line([50,75,50,92]);line([8,50,25,50]);line([75,50,92,50])}
+        if(kind==="pet"){line([20,43,18,12,40,30,60,30,82,12,80,43,86,62,72,84,50,92,28,84,14,62,20,43]);line([33,53,35,65]);line([65,53,63,65]);line([44,69,50,75,56,69]);line([50,75,50,82]);line([30,73,6,67]);line([70,73,94,67])}
+    }
+}
