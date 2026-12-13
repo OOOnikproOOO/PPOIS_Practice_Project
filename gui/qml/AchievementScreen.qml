@@ -27,7 +27,9 @@ Item {
         {id:"game",name:"В прямом эфире",icon:"♜",reward:"Лавровый венок"},
         {id:"training",name:"Кафедра знаний",icon:"✎",reward:"Повязка искателя знаний"},
         {id:"extra",name:"За кулисами",icon:"∞",reward:"Мантия коллекционера"},
-        {id:"pet",name:"Котология",icon:"♧",reward:"Шапочка из фольги"}]
+        {id:"pet",name:"Котология",icon:"♧",reward:"Шапочка из фольги"},
+        {id:"pirate",name:"На абордаж!",reward:"Попутный ветер"},
+        {id:"scholar",name:"Умный разговор",reward:"Воротничок ведущего"}]
     readonly property var allEntries: (achievementModel ? achievementModel.all : []).concat(companionModel ? companionModel.badges : [])
     function summary(id) { let a=allEntries.filter(e=>e.category===id); return {total:a.length,earned:a.filter(e=>e.unlocked).length} }
     function chapterName() { let c=chapters.find(e=>e.id===chapter); return c ? c.name : "ДОСТИЖЕНИЯ" }
@@ -53,7 +55,7 @@ Item {
             return g})
     }
     property string wardrobeSlot: "outfit"
-    readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"foil"})
+    readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"foil",pirate:"bandana",scholar:"collar"})
     function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
     Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
     RetroButton {
@@ -64,24 +66,24 @@ Item {
         implicitWidth:screen.wardrobeOpen||screen.chapter ? 220 : 340
         onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true}
     }
-    Grid {id:categoriesGrid;y:96;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
+    Grid {id:categoriesGrid;y:96;columns:4;columnSpacing:16;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
         Repeater {model:screen.chapters
-            Rectangle {required property var modelData;width:372;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
-                CategoryIcon {x:23;y:23;width:52;height:52;kind:parent.modelData.id}
-                Text {x:92;y:22;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:30;font.bold:true}
-                Text {x:92;y:66;text:screen.percent(parent.modelData.id)+"%";color:"#91baaf";font.pixelSize:26}
-                Rectangle {x:23;y:134;width:326;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*screen.percent(parent.parent.modelData.id)/100;color:"#d8c77d"}}
+            Rectangle {required property var modelData;width:276;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
+                CategoryIcon {x:16;y:23;width:40;height:40;kind:parent.modelData.id}
+                Text {x:68;y:22;width:192;elide:Text.ElideRight;text:parent.modelData.name;color:"#ece0aa";font.pixelSize:26;font.bold:true}
+                Text {x:68;y:66;text:screen.percent(parent.modelData.id)+"%";color:"#91baaf";font.pixelSize:26}
+                Rectangle {x:16;y:134;width:244;height:5;color:"#2b4160";Rectangle {height:parent.height;width:parent.width*screen.percent(parent.parent.modelData.id)/100;color:"#d8c77d"}}
                 MouseArea {id:area;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
             }
         }
     }
     Item {x:0;y:88;width:1168;height:470;visible:screen.chapter.length>0&&!screen.wardrobeOpen
-        Column {width:260;spacing:9
+        Column {width:260;spacing:8
             Repeater {model:screen.chapters
-                Rectangle {required property var modelData;width:260;height:68;color:screen.chapter===modelData.id?"#34465b":navMouse.containsMouse?"#203655":"#10213b";border.color:screen.chapter===modelData.id?"#d5c58a":"#415577"
-                    CategoryIcon {x:12;y:16;width:36;height:36;kind:parent.modelData.id}
-                    Text {x:60;y:7;width:188;text:parent.modelData.name;font.pixelSize:24;color:"#e8dca8";elide:Text.ElideRight}
-                    Text {x:60;y:39;text:screen.percent(parent.modelData.id)+"%";font.pixelSize:19;color:"#92b9ac"}
+                Rectangle {required property var modelData;width:260;height:50;color:screen.chapter===modelData.id?"#34465b":navMouse.containsMouse?"#203655":"#10213b";border.color:screen.chapter===modelData.id?"#d5c58a":"#415577"
+                    CategoryIcon {x:12;y:10;width:30;height:30;kind:parent.modelData.id}
+                    Text {x:54;y:1;width:194;text:parent.modelData.name;font.pixelSize:21;color:"#e8dca8";elide:Text.ElideRight}
+                    Text {x:54;y:29;text:screen.percent(parent.modelData.id)+"%";font.pixelSize:15;color:"#92b9ac"}
                     MouseArea {id:navMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:screen.chapter=parent.modelData.id}
                 }
             }
@@ -91,7 +93,7 @@ Item {
             Text {x:620;y:10;text:screen.percent(screen.chapter)+"%";color:"#ebdfaa";font.pixelSize:25;font.bold:true}
             Rectangle {x:20;y:54;width:690;height:5;color:"#304261";Rectangle {height:parent.height;width:parent.width*screen.percent(screen.chapter)/100;color:"#d8c77d"}}
             Text {x:20;y:69;text:"Награда: "+screen.chapterReward();color:"#9eb9c4";font.pixelSize:22}
-            Rectangle {x:752;y:7;width:116;height:91;color:"#091933";border.color:screen.percent(screen.chapter)===100?"#d8c77d":"#475b76";GearPreview {anchors.fill:parent;anchors.margins:4;item:screen.rewardIds[screen.chapter]||"none"}}
+            Rectangle {x:736;y:7;width:116;height:91;color:"#091933";border.color:screen.percent(screen.chapter)===100?"#d8c77d":"#475b76";GearPreview {anchors.fill:parent;anchors.margins:4;item:screen.rewardIds[screen.chapter]||"none"}}
         }
         ScrollView {x:280;y:120;width:880;height:350;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
             Column {width:858;spacing:10
@@ -161,7 +163,7 @@ Item {
                         Canvas {x:208;y:10;width:20;height:24;visible:!card.modelData.unlocked;onPaint:{let c=getContext("2d");c.reset();c.strokeStyle="#a6b8bf";c.lineWidth=2;c.strokeRect(3,10,14,12);c.beginPath();c.arc(10,9,5,Math.PI,0);c.stroke()}}
                         MouseArea {id:itemMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{card.forceActiveFocus();screen.tryOn(card.modelData.slot,card.modelData.id)}}
                         ToolTip.visible:itemMouse.containsMouse&&!modelData.unlocked
-                        ToolTip.text:"Награда за категорию «"+(screen.chapters.find(c=>c.id===modelData.category)||{name:"Котология"}).name+"». Доступна примерка."
+                        ToolTip.text:"Награда за категорию «"+(screen.chapters.find(c=>c.id===modelData.category)||{name:"Котология"}).name+"»."
                     }
                 }
             }

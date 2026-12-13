@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <algorithm>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickWindow>
@@ -46,11 +47,13 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
         EXPECT_EQ(window->property("page").toString(),"achievements");
         auto screen=window->findChild<QObject*>("achievementScreen"); ASSERT_NE(screen,nullptr);
-        EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),6); capture("achievement-categories");
+        EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),8); capture("achievement-categories");
+        screen->setProperty("chapter","pirate"); EXPECT_EQ(EntryCount(screen),3); capture("pirate-collection");
+        screen->setProperty("chapter","scholar"); EXPECT_EQ(EntryCount(screen),3); capture("scholar-collection");
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
         screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
-        for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
-        EXPECT_TRUE(companion.equip("outfit:bandana")); EXPECT_TRUE(companion.equip("head:foil"));
+        QSettings().setValue("cat/dressed",true); for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
+        EXPECT_TRUE(companion.equip("outfit:none")); EXPECT_TRUE(companion.equip("head:foil"));
         EXPECT_FALSE(companion.equip("head:laurel"));
         screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
         auto headTab=FindVisualItem(window->contentItem(),"wardrobeTab_head"); ASSERT_NE(headTab,nullptr);
@@ -59,7 +62,9 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         auto faceTab=FindVisualItem(window->contentItem(),"wardrobeTab_face"); ASSERT_NE(faceTab,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,faceTab->mapToScene(QPointF(faceTab->width()/2,faceTab->height()/2)).toPoint());
         EXPECT_EQ(screen->property("wardrobeSlot").toString(),"face"); capture("cat-accessories");
-        screen->setProperty("previewHead","none"); screen->setProperty("previewFace","eyepatch"); capture("bandana-pirate-preview");
+        screen->setProperty("previewHead","none"); screen->setProperty("previewFace","eyepatch"); screen->setProperty("previewOutfit","bandana"); capture("bandana-pirate-preview");
+        screen->setProperty("previewFace","glasses"); screen->setProperty("previewOutfit","collar"); capture("collar-preview");
+        screen->setProperty("previewOutfit","none");
         screen->setProperty("previewHead","foil"); screen->setProperty("previewFace","none");
         // Try locked rewards with full-card clicks; only Save can change the menu cat.
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
@@ -79,10 +84,10 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_EQ(window->property("page").toString(),"achievements");
         EXPECT_FALSE(screen->property("wardrobeOpen").toBool()); EXPECT_TRUE(screen->property("chapter").toString().isEmpty());
         EXPECT_EQ(screen->property("previewHead").toString(),"none"); EXPECT_EQ(companion.head(),"none");
-        EXPECT_TRUE(companion.saveLook("foil","none","bandana"));
+        EXPECT_TRUE(companion.saveLook("foil","none","none"));
         // A gong ducks the music for its initial strike, without waiting for its long tail.
         game.setAudio(false,true,0.2,0.4); ASSERT_TRUE(QMetaObject::invokeMethod(&game,"modeFinished"));
-        EXPECT_TRUE(window->property("gongDucking").toBool()); QTest::qWait(750); EXPECT_TRUE(window->property("gongDucking").toBool());
+        EXPECT_TRUE(window->property("gongDucking").toBool()); QTest::qWait(1750); EXPECT_TRUE(window->property("gongDucking").toBool());
         QTRY_VERIFY_WITH_TIMEOUT(!window->property("gongDucking").toBool(),500);
         game.setAudio(false,false,0.2,0.4);
         game.startTraining("Тест",{1},100,100,1); game.submit(game.state()["primaryAnswer"].toString());
@@ -93,18 +98,18 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
     }
     GameController restored; AchievementIntegration saved(restored,path);
-    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"bandana");
+    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"none");
 }
 
 TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
     QSettings().clear(); AchievementModel model; CatCompanion cat(model);
     EXPECT_FALSE(cat.equip("head:laurel")); EXPECT_FALSE(cat.equip("outfit:bow"));
-    EXPECT_TRUE(cat.equip("outfit:bandana"));
+    EXPECT_FALSE(cat.equip("outfit:bandana"));
     auto states=achievements::AchievementRules::States({},nullptr);
     for(auto& state:states) if(state.definition.category==achievements::Category::Basic) state.unlockedAtUtcMs=123;
     model.Update(states,{}); EXPECT_TRUE(cat.equip("outfit:bow"));
     EXPECT_FALSE(cat.equip("head:laurel"));
-    for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
+    QSettings().setValue("cat/dressed",true); for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
     EXPECT_TRUE(cat.equip("head:foil"));
     for(const auto& slot:{"head","face","outfit"}) {
         bool reachedLocked=false;
@@ -122,7 +127,7 @@ TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
     settings.setValue("cat/head","antenna"); settings.setValue("cat/outfit","scarf");
     settings.setValue("cat/clicks",100); settings.setValue("cat/dressed",true);
     AchievementModel model; CatCompanion migrated(model);
-    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"bandana");
+    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"none");
     EXPECT_EQ(migrated.clicks(),100);
     for (const auto& slot : {"head","face","outfit"}) {
         bool first=true;
@@ -133,9 +138,9 @@ TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
         EXPECT_FALSE(first);
     }
     settings.setValue("cat/outfit","sweater"); CatCompanion robed(model);
-    EXPECT_EQ(robed.outfit(),"bandana");
+    EXPECT_EQ(robed.outfit(),"none");
     settings.setValue("cat/outfit","kimono"); CatCompanion converted(model);
-    EXPECT_EQ(converted.outfit(),"bandana");
+    EXPECT_EQ(converted.outfit(),"none");
     settings.setValue("cat/head","crown"); CatCompanion winner(model);
     EXPECT_EQ(winner.head(),"laurel");
     settings.setValue("cat/head","headphones"); CatCompanion learner(model);
@@ -178,7 +183,7 @@ TEST(CatArtwork, WardrobeLookbook) {
     auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
     const QList<QVariantList> groups={
         {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Шапочка из фольги"},{"head","foil"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
-        {QVariantMap{{"name","Бандана эрудита"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Попутный ветер"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
         {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}}
     };
     for(int i=0;i<groups.size();++i) {
@@ -259,6 +264,7 @@ TEST(CatCompanion, LockedLookIsRejectedWithoutSavingAnySlotsOrFashionBadge) {
     EXPECT_FALSE(cat.saveLook("none","glasses","bandana"));
     EXPECT_EQ(cat.head(),"scholar"); EXPECT_EQ(cat.face(),"none"); EXPECT_EQ(cat.outfit(),"none");
     EXPECT_FALSE(QSettings().value("cat/dressed",false).toBool());
+    auto unlocked=achievements::AchievementRules::States({},nullptr); for(auto& state:unlocked) state.unlockedAtUtcMs=123; model.Update(unlocked,{});
     EXPECT_TRUE(cat.saveLook("none","none","bandana"));
     EXPECT_EQ(cat.head(),"none"); EXPECT_EQ(cat.outfit(),"bandana");
     EXPECT_TRUE(QSettings().value("cat/dressed",false).toBool());
@@ -287,4 +293,19 @@ TEST(AchievementToast, NoticesDisappearAutomaticallyAfterTwoSecondsInOrder) {
     QTRY_COMPARE_WITH_TIMEOUT(currentId(),"second",700);
     QTest::qWait(1700); EXPECT_TRUE(notice->isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!notice->isVisible(),700);
+}
+
+TEST(CatCompanion, NewCollectionsUnlockOnlyAfterAllTheirChallengesAndSurviveReload) {
+    QSettings().clear(); AchievementModel model; CatCompanion cat(model);
+    EXPECT_FALSE(cat.saveLook("none","none","bandana")); EXPECT_FALSE(cat.saveLook("none","none","collar"));
+    auto states=achievements::AchievementRules::States({},nullptr);
+    const std::vector<std::string> pirate={"first_cat_correct","complete_random_training","cat_500_correct","game_score_5000","complete_board","all_cats_correct"};
+    for(auto& state:states) if(state.definition.id==pirate.front()) state.unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_FALSE(cat.saveLook("none","none","bandana"));
+    for(auto& state:states) if(std::find(pirate.begin(),pirate.end(),state.definition.id)!=pirate.end()) state.unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_TRUE(cat.saveLook("none","none","bandana")); EXPECT_FALSE(cat.saveLook("none","none","collar"));
+    for(const auto& item:cat.badges()) if(item.toMap()["category"]=="pirate") EXPECT_TRUE(item.toMap()["unlockedAt"].isValid());
+    AchievementModel reloadedModel; CatCompanion reloaded(reloadedModel); EXPECT_EQ(reloaded.outfit(),"bandana");
+    for(auto& state:states) state.unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_TRUE(cat.saveLook("none","none","collar"));
 }

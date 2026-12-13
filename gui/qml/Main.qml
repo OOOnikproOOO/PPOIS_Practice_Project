@@ -16,11 +16,12 @@ ApplicationWindow {
     property int selectedCell: -1
     property bool flashOn: true
     property string roundLabel: ""
-    readonly property bool cuePlaying: opening.playing || catSound.playing || fanfareSound.playing || (endSound.playing && gongDucking) || noAnswerSound.playing || previewSound.playing || rightSound.playing || wrongSound.playing || achievementSound.playing
+    readonly property bool cuePlaying: opening.playing || catSound.playing || (fanfareSound.playing && introDucking) || (endSound.playing && gongDucking) || noAnswerSound.playing || previewSound.playing || rightSound.playing || wrongSound.playing || achievementSound.playing
     function beginSelection(cell) { selectedCell = cell; rowFlash.restart() }
+    property bool introDucking: false
     property bool gongDucking: false
-    function playCue(cue) { stopCues(); if(window.s.sounds) { if(cue === endSound) { gongDucking=true; gongRecovery.restart() } cue.play() } }
-    function stopCues() { gongDucking=false; gongRecovery.stop(); rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
+    function playCue(cue) { stopCues(); if(window.s.sounds) { if(cue === fanfareSound) { introDucking=true; introRecovery.restart() } if(cue === endSound) { gongDucking=true; gongRecovery.restart() } cue.play() } }
+    function stopCues() { introDucking=false; introRecovery.stop(); gongDucking=false; gongRecovery.stop(); rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
     property real menuShift: 17
     property int serial: 0
     property var chosenCategories: []
@@ -346,7 +347,8 @@ ApplicationWindow {
     Connections { target: game; function onChanged() { if(!window.s.sounds) { window.stopCues(); opening.stop(); previewSound.stop() } if(window.s.music && backgroundMusic.playbackState !== MediaPlayer.PlayingState) backgroundMusic.play(); else if(!window.s.music && backgroundMusic.playbackState === MediaPlayer.PlayingState) backgroundMusic.pause() } }
     SoundEffect { id: catSound; source: "qrc:/gui/assets/cat.wav"; volume: window.s.soundVolume }
     SoundEffect { id: fanfareSound; source: "qrc:/gui/assets/fanfare.wav"; volume: window.s.soundVolume }
-    Timer { id: gongRecovery; interval: 1000; onTriggered: window.gongDucking=false }
+    Timer { id: introRecovery; interval: 7650; onTriggered: window.introDucking=false }
+    Timer { id: gongRecovery; interval: 2000; onTriggered: window.gongDucking=false }
     SoundEffect { id: endSound; source: "qrc:/gui/assets/roundEnd.wav"; volume: window.s.soundVolume }
     SoundEffect { id: noAnswerSound; source: "qrc:/gui/assets/noanswer.wav"; volume: window.s.soundVolume }
     SoundEffect { id: previewSound; source: "qrc:/gui/assets/meow.wav"; volume: window.s.soundVolume }

@@ -12,9 +12,15 @@ CatCompanion::CatCompanion(AchievementModel& m,QObject* parent):QObject(parent),
     if(settings.value("cat/outfit")=="scarf") settings.setValue("cat/outfit","bandana");
     if(settings.value("cat/outfit")=="sweater") settings.setValue("cat/outfit","bandana");
     if(settings.value("cat/outfit")=="kimono") settings.setValue("cat/outfit","bandana");
-    connect(&model,&AchievementModel::changed,this,&CatCompanion::changed);
+    connect(&model,&AchievementModel::changed,this,[this]{award();});
+    award();
+    if(settings.value("cat/outfit")=="bandana" && !complete("pirate")) settings.setValue("cat/outfit","none");
 }
 bool CatCompanion::complete(const QString& category) const {
+    if(category=="pirate" || category=="scholar") {
+        int total=0; for(const auto& value:badges()) {auto a=value.toMap();if(a["category"]==category){++total;if(!a["unlocked"].toBool())return false;}}
+        return total>0;
+    }
     int total=0; for(const auto& item:model.all()) { auto a=item.toMap(); if(a["category"]==category){++total;if(!a["unlocked"].toBool())return false;} } return total>0;
 }
 QVariantList CatCompanion::badges() const {
@@ -26,7 +32,22 @@ QVariantList CatCompanion::badges() const {
         int progress=i<3?count:settings.value("cat/dressed",false).toBool();
         auto date=settings.value("cat/unlock/"+id);
         result<<QVariantMap{{"id",id},{"name",QString::fromUtf8(names[i])},{"description",i<3?QString("Погладить кота в меню %1 раз.").arg(targets[i]):QString("Сохранить коту наряд с новой вещью.")},{"category","pet"},{"categoryName","Котология"},{"difficultyName","Лёгкое"},{"target",targets[i]},{"progress",std::min(progress,targets[i])},{"unlocked",date.isValid()},{"unlockedAt",date}};
-    } return result;
+    }
+    struct Pair {const char* id;const char* name;const char* description;const char* category;const char* first;const char* second;};
+    const Pair pairs[]={
+        {"pirate_departure","Свистать всех наверх!","Ответить на кота в мешке и завершить тренировку со случайными темами.","pirate","first_cat_correct","complete_random_training"},
+        {"pirate_treasure","Крупная добыча","Ответить на кота за 500 и набрать 5000 баллов за игру.","pirate","cat_500_correct","game_score_5000"},
+        {"pirate_board","Полный вперёд!","Пройти целое поле и ответить на всех трёх котов одного раунда.","pirate","complete_board","all_cats_correct"},
+        {"scholar_voice","Есть что сказать","Дать 100 правильных ответов и собрать серию из пяти верных ответов.","scholar","correct_100","correct_streak_5"},
+        {"scholar_horizons","Широкий кругозор","Ответить верно в 20 темах и полностью разгадать одну тему игрового поля.","scholar","correct_topics_20","perfect_topic"},
+        {"scholar_precision","Без права на оговорку","Пройти без ошибок обычную тренировку и тренировку только за 500: от 10 вопросов каждая.","scholar","perfect_training","perfect_training_500"}
+    };
+    for(const auto& pair:pairs) {
+        const int progress=int(model.achievement(pair.first)["unlocked"].toBool())+int(model.achievement(pair.second)["unlocked"].toBool());
+        auto date=settings.value("cat/unlock/"+QString(pair.id));
+        result<<QVariantMap{{"id",pair.id},{"name",QString::fromUtf8(pair.name)},{"description",QString::fromUtf8(pair.description)},{"category",pair.category},{"target",2},{"progress",date.isValid()?2:progress},{"unlocked",date.isValid()},{"unlockedAt",date}};
+    }
+    return result;
 }
 QVariantList CatCompanion::wardrobe() const {
     QVariantList result;
@@ -35,9 +56,10 @@ QVariantList CatCompanion::wardrobe() const {
         result<<QVariantMap{{"id",id},{"name",name},{"slot",slot},{"category",category},{"unlocked",open},{"equipped",settings.value("cat/"+slot,slot=="head"?"scholar":"none")==id}};
     };
     item("none","Без головного убора","head",""); item("scholar","Академическая шапочка","head","");
-    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Бандана эрудита","outfit","");
+    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Попутный ветер","outfit","pirate");
     item("bow","Бабочка эрудита","outfit","basic"); item("glasses","Очки профессора","face","mastery");
     item("laurel","Лавровый венок","head","game"); item("eyepatch","Повязка искателя знаний","face","training");
+    item("collar","Воротничок ведущего","outfit","scholar");
     item("cape","Мантия коллекционера","outfit","extra"); item("foil","Шапочка из фольги","head","pet");
     // Stable ordering keeps each slot's "none" choice first among available items.
     std::stable_sort(result.begin(),result.end(),[](const QVariant& a,const QVariant& b) {
