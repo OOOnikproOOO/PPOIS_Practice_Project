@@ -11,6 +11,7 @@ ApplicationWindow {
     color: "#040a1b"
     property var s: game.state
     property string page: "menu"
+    readonly property var achievementModel: typeof achievements === "undefined" ? null : achievements
     property int selectedCell: -1
     property bool flashOn: true
     property string roundLabel: ""
@@ -93,7 +94,10 @@ ApplicationWindow {
                 Column { x: menuHeading.x + titleText.implicitWidth / 2 - width / 2; y: 350; spacing: 18
                     RetroButton { objectName: "playButton"; text: "ИГРАТЬ"; accent: true; implicitWidth: 500; onClicked: game.startClassic(nameInput.text) }
                     RetroButton { objectName: "trainingButton"; text: "ТРЕНИРОВКА"; implicitWidth: 500; onClicked: page = "setup" }
-                    RetroButton { text: "АРХИВ РЕЗУЛЬТАТОВ"; implicitWidth: 500; onClicked: game.showHistory() }
+                    Row { spacing: 12
+                        RetroButton { text: "АРХИВ"; implicitWidth: 244; onClicked: game.showHistory() }
+                        RetroButton { objectName: "achievementsButton"; text: "ДОСТИЖЕНИЯ"; implicitWidth: 244; onClicked: page = "achievements" }
+                    }
                 }
                 Cat { objectName: "menuCat"; x: 600 + window.menuShift; y: -20; width: 600; height: 690; animated: true }
             }
@@ -247,8 +251,10 @@ ApplicationWindow {
                     RetroButton { text: "В МЕНЮ"; accent: true; onClicked: game.menu() }
                     RetroButton { text: "ПОВТОРИТЬ ОШИБКИ"; visible: window.s.training && window.s.mistakes.length > 0; onClicked: game.reviewMistakes() }
                     RetroButton { text: "АРХИВ"; onClicked: game.showHistory() }
+                    RetroButton { text: "ДОСТИЖЕНИЯ"; onClicked: page = "achievements" }
                 }
             }
+            AchievementScreen { objectName: "achievementScreen"; anchors.fill: parent; visible: page === "achievements"; achievementModel: window.achievementModel }
             Item {
                 anchors.fill: parent; visible: page === "farewell"
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: "ДО НОВЫХ ВСТРЕЧ!"; font.pixelSize: 70; font.bold: true; color: "#eee2a6" }
@@ -278,6 +284,7 @@ ApplicationWindow {
             ParallelAnimation { id: titleEntrance; NumberAnimation { target: titleShift; property: "y"; from: -100; to: 0; duration: 420; easing.type: Easing.OutBack } NumberAnimation { target: roundTitle; property: "opacity"; from: 0; to: 1; duration: 260 } }
             SequentialAnimation { id: roundIntro; PropertyAction { target: roundBanner; property: "visible"; value: true } ScriptAction { script: titleEntrance.restart() } PauseAnimation { duration: 2200 } PropertyAction { target: roundBanner; property: "visible"; value: false } }
         }
+        AchievementToast { objectName: "achievementToast"; anchors.right: parent.right; anchors.rightMargin: 56; y: 88; z: 45; achievementModel: window.achievementModel; allowed: !window.modalOpen && page !== "farewell" && page !== "achievements" }
         BroadcastNoise { anchors.fill: parent; curved: window.curvatureInput; active: window.s.effects; z: 40 }
         IconArtwork { objectName: "exportIcon"; width: 512; height: 512; visible: window.exportingIcon; z: 100 }
         Text { x: 56; y: 698; width: 1168; text: window.s.error; color: "#f3b2a1"; font.pixelSize: 20; elide: Text.ElideRight }
