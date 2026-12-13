@@ -10,6 +10,8 @@
 #include <QDir>
 #include "GameController.h"
 #include "AchievementIntegration.h"
+#include "CatCompanion.h"
+#include "AchievementRules.h"
 
 namespace {
 int EntryCount(QObject* screen) {
@@ -22,29 +24,49 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
     const auto path=directory.filePath("achievements.db");
     {
         GameController game; game.setAudio(false,false,0.2,0.4); game.setEffects(false);
-        AchievementIntegration integration(game,path);
+        AchievementIntegration integration(game,path); CatCompanion companion(integration.Model());
         QQmlApplicationEngine engine; QStringList warnings;
         QObject::connect(&engine,&QQmlEngine::warnings,[&](const QList<QQmlError>& errors){for(const auto& e:errors) warnings<<e.toString();});
-        engine.rootContext()->setContextProperty("game",&game);
+        engine.rootContext()->setContextProperty("game",&game); engine.rootContext()->setContextProperty("companion",&companion);
         engine.rootContext()->setContextProperty("achievements",&integration.Model());
         engine.load(QUrl("qrc:/gui/qml/Main.qml")); ASSERT_EQ(engine.rootObjects().size(),1);
         auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
         auto capture=[&](const QString& name){ QTest::qWait(400); auto destination=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR"); if(!destination.isEmpty()){QDir().mkpath(destination);EXPECT_TRUE(window->grabWindow().save(destination+"/"+name+".png"));} };
         auto button=window->findChild<QQuickItem*>("achievementsButton"); ASSERT_NE(button,nullptr);
-        QTest::qWait(200); QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
+        QTest::qWait(200);
+        auto menuCat=window->findChild<QQuickItem*>("menuCat"); ASSERT_NE(menuCat,nullptr);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,menuCat->mapToScene(QPointF(menuCat->width()/2,menuCat->height()/2)).toPoint());
+        EXPECT_EQ(companion.clicks(),1);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
         EXPECT_EQ(window->property("page").toString(),"achievements");
         auto screen=window->findChild<QObject*>("achievementScreen"); ASSERT_NE(screen,nullptr);
-        EXPECT_EQ(EntryCount(screen),26); capture("achievements-catalog");
-        screen->setProperty("selectedFilter",1); EXPECT_EQ(EntryCount(screen),0); capture("achievements-empty");
-        screen->setProperty("selectedFilter",0); screen->setProperty("query",QString::fromUtf8("Эрудит")); EXPECT_EQ(EntryCount(screen),1);
-        screen->setProperty("query","no-such-achievement"); EXPECT_EQ(EntryCount(screen),0); screen->setProperty("query","");
+        EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),6); capture("achievement-categories");
+        screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
+        screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
+        for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100);
+        EXPECT_TRUE(companion.equip("outfit:scarf")); EXPECT_TRUE(companion.equip("head:antenna"));
+        EXPECT_FALSE(companion.equip("head:crown"));
+        screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
         game.startTraining("Тест",{1},100,100,1); game.submit(game.state()["primaryAnswer"].toString());
         QTRY_VERIFY(integration.Model().unlockedCount()>0);
         auto toast=window->findChild<QQuickItem*>("achievementToast"); ASSERT_NE(toast,nullptr); EXPECT_TRUE(toast->isVisible()); capture("achievement-notification");
-        game.advance(); window->setProperty("page","achievements"); screen->setProperty("selectedFilter",1);
-        QTRY_COMPARE(EntryCount(screen),integration.Model().unlockedCount()); capture("achievements-earned");
+        game.advance(); window->setProperty("page","achievements"); screen->setProperty("wardrobeOpen",false); screen->setProperty("chapter","basic");
+        EXPECT_EQ(EntryCount(screen),4); capture("achievements-earned");
         EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
     }
     GameController restored; AchievementIntegration saved(restored,path);
-    EXPECT_GT(saved.Model().unlockedCount(),0);
+    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"antenna"); EXPECT_EQ(restoredCat.outfit(),"scarf");
+}
+
+TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
+    QSettings().clear(); AchievementModel model; CatCompanion cat(model);
+    EXPECT_FALSE(cat.equip("head:crown")); EXPECT_FALSE(cat.equip("outfit:bow"));
+    EXPECT_TRUE(cat.equip("outfit:scarf"));
+    auto states=achievements::AchievementRules::States({},nullptr);
+    for(auto& state:states) if(state.definition.category==achievements::Category::Basic) state.unlockedAtUtcMs=123;
+    model.Update(states,{}); EXPECT_TRUE(cat.equip("outfit:bow"));
+    EXPECT_FALSE(cat.equip("head:crown"));
+    for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
+    EXPECT_TRUE(cat.equip("head:antenna"));
+    EXPECT_FALSE(cat.equip("invalid"));
 }

@@ -2,6 +2,12 @@ import QtQuick
 Item {
     id: cat
     property bool animated: true
+    property string headGear: "scholar"
+    property string faceGear: "none"
+    property string outfitGear: "none"
+    onHeadGearChanged: drawing.requestPaint()
+    onFaceGearChanged: drawing.requestPaint()
+    onOutfitGearChanged: drawing.requestPaint()
     property real bob: 0
     property real tail: 0
     property real eyelid: 0
@@ -36,6 +42,9 @@ Item {
             poly([207,267,231,284,247,350,214,350], "#203c68")
             poly([78,345,129,337,149,356,140,367,72,367], "#85b5a1")
             poly([197,344,235,341,259,361,250,368,189,365], "#78a293")
+            if(cat.outfitGear==="cape") poly([92,242,219,242,269,360,61,360],"#593b77")
+            if(cat.outfitGear==="scarf") poly([99,247,205,250,214,273,158,279,139,337,117,322,135,275,93,266],"#b56e64")
+            if(cat.outfitGear==="bow") { poly([159,278,124,259,122,297],"#dabd77"); poly([159,278,194,259,196,297],"#dabd77") }
             poly([74,139,61,65,120,107,200,102,252,57,250,154,270,192,244,246,173,272,102,251,65,206], "#67968e")
             poly([61,65,107,114,76,144], "#3d466c")
             poly([252,57,243,146,210,108], "#354c78")
@@ -61,11 +70,19 @@ Item {
             c.strokeStyle = "#192e4a"; c.lineWidth = 3; c.beginPath(); c.moveTo(161,229); c.lineTo(163,246); c.lineTo(138,239); c.moveTo(163,246); c.lineTo(187,237); c.stroke()
             c.strokeStyle = "#bdd2ae"; c.lineWidth = 2
             for(let i=0;i<3;i++){ c.beginPath();c.moveTo(127,225+i*6);c.lineTo(42,211+i*15);c.moveTo(198,225+i*6);c.lineTo(284,210+i*15);c.stroke() }
+            if(cat.faceGear==="glasses") {
+                c.strokeStyle="#dccc8e";c.lineWidth=5;c.strokeRect(86,166,62,47);c.strokeRect(174,166,62,47);c.beginPath();c.moveTo(148,185);c.lineTo(174,185);c.stroke();
+            }
+            if(cat.headGear==="crown") poly([79,105,66,50,112,75,157,24,201,72,249,48,236,107],"#d6b960")
+            if(cat.headGear==="headphones") { c.strokeStyle="#a8b7b0";c.lineWidth=12;c.beginPath();c.arc(163,159,107,Math.PI,0);c.stroke();poly([49,141,74,141,75,206,49,203],"#354767");poly([250,141,274,141,275,206,250,203],"#354767") }
+            if(cat.headGear==="antenna") {c.strokeStyle="#c5c6a1";c.lineWidth=5;c.beginPath();c.moveTo(160,105);c.lineTo(144,32);c.lineTo(100,10);c.moveTo(144,32);c.lineTo(190,4);c.stroke();poly([100,90,214,90,227,116,91,116],"#6e9397")}
+            if(cat.headGear==="scholar") {
             poly([96,91,211,83,224,112,170,130,99,119], "#253442")
             poly([42,79,162,36,282,69,164,106], "#bcc16b")
             poly([42,79,164,106,282,69,270,82,163,119,44,90], "#596854")
             c.strokeStyle = "#d9c56f"; c.lineWidth = 3; c.beginPath(); c.moveTo(267,78); c.lineTo(272,132); c.stroke()
             poly([267,130,277,130,281,150,263,149], "#c6b663")
+            }
             let seed = 71; for(let i=0;i<1800;i++) { seed=(seed*16807)%2147483647; let x=seed%230+50; seed=(seed*16807)%2147483647; let y=seed%300+45; c.fillStyle=i%2 ? Qt.rgba(1,1,1,0.025) : Qt.rgba(0,0,0,0.04); c.fillRect(x,y,2,2) }
         }
     }
