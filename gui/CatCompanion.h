@@ -21,6 +21,7 @@ public:
     QString outfit() const { return settings.value("cat/outfit","none").toString(); }
     Q_INVOKABLE void pet();
     Q_INVOKABLE bool equip(const QString& id);
+    Q_INVOKABLE bool saveLook(const QString& headId, const QString& faceId, const QString& outfitId);
 signals:
     void changed();
     void achievementUnlocked(const QVariantMap& entry);

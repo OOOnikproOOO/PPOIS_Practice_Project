@@ -48,8 +48,6 @@ Item {
             if(cat.outfitGear==="kimono") {
                 // Opaque, continuous coverage of the original torso and forelegs.
                 poly([102,235,217,230,242,279,258,345,242,365,93,368,76,351,78,326,90,269],"#b56e64")
-                poly([102,235,154,251,181,292,130,350,112,348,139,282],"#c88a76")
-                poly([217,230,174,265,143,306,211,344,218,354,232,305],"#a76260")
                 poly([101,241,150,260,172,286,160,301,143,277,96,257],"#e0b69b")
                 poly([215,237,182,270,156,306,139,301,170,261,209,239],"#d5a28a")
                 poly([91,306,237,302,244,326,85,333],"#76515c")
@@ -58,10 +56,6 @@ Item {
                 // Sleeves and forelegs sit in front of the obi, leaving only its centre visible.
                 poly([100,262,121,265,133,282,136,307,126,342,80,350,84,299,90,278],"#b56e64")
                 poly([211,258,230,272,242,295,252,344,214,350,201,322,201,285],"#b56e64")
-                poly([100,262,91,285,81,342,90,340,104,289,122,274],"#c88a76")
-                poly([230,272,241,295,252,344,243,345,228,296,210,270],"#a76260")
-                c.strokeStyle="#814e56";c.lineWidth=2
-                c.beginPath();c.moveTo(112,272);c.lineTo(125,287);c.moveTo(216,270);c.lineTo(208,286);c.moveTo(160,333);c.lineTo(154,349);c.stroke()
             }
             poly([78,345,129,337,149,356,140,367,72,367], "#85b5a1")
             poly([197,344,235,341,259,361,250,368,189,365], "#78a293")
@@ -143,7 +137,7 @@ Item {
             c.strokeStyle = "#d9c56f"; c.lineWidth = 3; c.beginPath(); c.moveTo(267,78); c.lineTo(272,132); c.stroke()
             poly([267,130,277,130,281,150,263,149], "#c6b663")
             }
-            let seed = 71; for(let i=0;i<1800;i++) { seed=(seed*16807)%2147483647; let x=seed%230+50; seed=(seed*16807)%2147483647; let y=seed%300+45; c.fillStyle=i%2 ? Qt.rgba(1,1,1,0.025) : Qt.rgba(0,0,0,0.04); c.fillRect(x,y,2,2) }
+            let seed = 71; for(let i=0;i<1800;i++) { seed=(seed*16807)%2147483647; let x=seed%230+50; seed=(seed*16807)%2147483647; let y=seed%300+45; if(cat.outfitGear==="kimono" && y>270 && x>72 && x<260) continue; c.fillStyle=i%2 ? Qt.rgba(1,1,1,0.025) : Qt.rgba(0,0,0,0.04); c.fillRect(x,y,2,2) }
         }
     }
 }

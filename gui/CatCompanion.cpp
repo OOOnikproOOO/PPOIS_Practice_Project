@@ -24,7 +24,7 @@ QVariantList CatCompanion::badges() const {
         QString id=i<3?QString("pet_%1").arg(targets[i]):"cat_fashion";
         int progress=i<3?count:settings.value("cat/dressed",false).toBool();
         auto date=settings.value("cat/unlock/"+id);
-        result<<QVariantMap{{"id",id},{"name",QString::fromUtf8(names[i])},{"description",i<3?QString("Погладить кота в меню %1 раз.").arg(targets[i]):QString("Примерить коту первый аксессуар.")},{"category","pet"},{"categoryName","Котология"},{"difficultyName","Лёгкое"},{"target",targets[i]},{"progress",std::min(progress,targets[i])},{"unlocked",date.isValid()},{"unlockedAt",date}};
+        result<<QVariantMap{{"id",id},{"name",QString::fromUtf8(names[i])},{"description",i<3?QString("Погладить кота в меню %1 раз.").arg(targets[i]):QString("Сохранить коту наряд с новой вещью.")},{"category","pet"},{"categoryName","Котология"},{"difficultyName","Лёгкое"},{"target",targets[i]},{"progress",std::min(progress,targets[i])},{"unlocked",date.isValid()},{"unlockedAt",date}};
     } return result;
 }
 QVariantList CatCompanion::wardrobe() const {
@@ -44,10 +44,24 @@ void CatCompanion::award(){ for(const auto& item:badges()){auto a=item.toMap();i
     auto date=QDateTime::currentDateTimeUtc(); settings.setValue("cat/unlock/"+a["id"].toString(),date);a["unlocked"]=true;a["unlockedAt"]=date;emit achievementUnlocked(a);
 }} emit changed(); }
 void CatCompanion::pet(){ count=std::min(100,count+1);settings.setValue("cat/clicks",count);award(); }
-bool CatCompanion::equip(const QString& id){
-    // The slot prefix disambiguates the three different "none" items.
-    auto parts=id.split(':');if(parts.size()!=2)return false;
-    for(const auto& item:wardrobe()){auto a=item.toMap();if(a["slot"]==parts[0]&&a["id"]==parts[1]&&a["unlocked"].toBool()){
-        settings.setValue("cat/"+parts[0],parts[1]);if(parts[1]!="none" && parts[1]!="scholar")settings.setValue("cat/dressed",true);award();return true;
-    }}return false;
+bool CatCompanion::saveLook(const QString& headId, const QString& faceId, const QString& outfitId) {
+    const auto items=wardrobe();
+    const auto available=[&](const QString& slot,const QString& id) {
+        return std::any_of(items.begin(),items.end(),[&](const QVariant& item) {
+            const auto a=item.toMap();
+            return a["slot"]==slot && a["id"]==id && a["unlocked"].toBool();
+        });
+    };
+    // Validate the entire look before changing any saved slot or awarding a badge.
+    if(!available("head",headId) || !available("face",faceId) || !available("outfit",outfitId)) return false;
+    settings.setValue("cat/head",headId); settings.setValue("cat/face",faceId); settings.setValue("cat/outfit",outfitId);
+    if((headId!="none" && headId!="scholar") || faceId!="none" || outfitId!="none") settings.setValue("cat/dressed",true);
+    award(); return true;
+}
+bool CatCompanion::equip(const QString& id) {
+    const auto parts=id.split(':'); if(parts.size()!=2) return false;
+    if(parts[0]=="head") return saveLook(parts[1],face(),outfit());
+    if(parts[0]=="face") return saveLook(head(),parts[1],outfit());
+    if(parts[0]=="outfit") return saveLook(head(),face(),parts[1]);
+    return false;
 }

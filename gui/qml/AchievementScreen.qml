@@ -6,6 +6,21 @@ Item {
     property var companionModel: null
     property string chapter: ""
     property bool wardrobeOpen: false
+    property string previewHead: "scholar"
+    property string previewFace: "none"
+    property string previewOutfit: "none"
+    readonly property var wardrobeItems: companionModel ? companionModel.wardrobe : []
+    readonly property bool lookChanged: companionModel && (previewHead!==companionModel.head || previewFace!==companionModel.face || previewOutfit!==companionModel.outfit)
+    readonly property bool lookAvailable: wardrobeItems.some(e=>e.slot==="head" && e.id===previewHead && e.unlocked) && wardrobeItems.some(e=>e.slot==="face" && e.id===previewFace && e.unlocked) && wardrobeItems.some(e=>e.slot==="outfit" && e.id===previewOutfit && e.unlocked)
+    function loadSavedLook() {
+        previewHead=companionModel ? companionModel.head : "scholar"
+        previewFace=companionModel ? companionModel.face : "none"
+        previewOutfit=companionModel ? companionModel.outfit : "none"
+    }
+    function reset() { wardrobeOpen=false; chapter=""; wardrobeSlot="outfit"; loadSavedLook() }
+    onWardrobeOpenChanged: if(wardrobeOpen) loadSavedLook()
+    function selected(slot) { return slot==="head" ? previewHead : slot==="face" ? previewFace : previewOutfit }
+    function tryOn(slot,id) { if(slot==="head") previewHead=id; else if(slot==="face") previewFace=id; else previewOutfit=id }
     readonly property var chapters: [
         {id:"basic",name:"Путь эрудита",icon:"◇",reward:"Бабочка эрудита"},
         {id:"mastery",name:"Высшая лига",icon:"✦",reward:"Очки профессора"},
@@ -41,7 +56,14 @@ Item {
     readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"foil"})
     function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
     Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
-    RetroButton { anchors.right:parent.right;y:4;text:screen.wardrobeOpen||screen.chapter ? "К КАТЕГОРИЯМ" : "ГАРДЕРОБ КОТА";font.pixelSize:20;implicitHeight:40;onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true} }
+    RetroButton {
+        objectName:"wardrobeButton";anchors.right:parent.right;y:0
+        text:screen.wardrobeOpen||screen.chapter ? "К КАТЕГОРИЯМ" : "ГАРДЕРОБ КОТА"
+        font.pixelSize:screen.wardrobeOpen||screen.chapter ? 24 : 34
+        implicitHeight:screen.wardrobeOpen||screen.chapter ? 44 : 66
+        implicitWidth:screen.wardrobeOpen||screen.chapter ? 220 : 340
+        onClicked:{if(screen.wardrobeOpen||screen.chapter){screen.wardrobeOpen=false;screen.chapter=""}else screen.wardrobeOpen=true}
+    }
     Grid {y:96;columns:3;columnSpacing:18;rowSpacing:20;visible:!screen.chapter&&!screen.wardrobeOpen
         Repeater {model:screen.chapters
             Rectangle {required property var modelData;width:372;height:180;color:area.containsMouse?"#203d66":"#102342";border.color:"#7b816c"
@@ -110,7 +132,9 @@ Item {
         }
     }
     Item {anchors.fill:parent;visible:screen.wardrobeOpen
-        Cat {x:0;y:110;width:350;height:410;headGear:screen.companionModel?screen.companionModel.head:"scholar";faceGear:screen.companionModel?screen.companionModel.face:"none";outfitGear:screen.companionModel?screen.companionModel.outfit:"none"}
+        Cat {objectName:"wardrobeCat";x:0;y:80;width:350;height:390;headGear:screen.previewHead;faceGear:screen.previewFace;outfitGear:screen.previewOutfit}
+        RetroButton {objectName:"saveCatLook";x:35;y:480;implicitWidth:280;implicitHeight:48;text:"СОХРАНИТЬ";accent:true;enabled:screen.lookChanged&&screen.lookAvailable;onClicked:screen.companionModel.saveLook(screen.previewHead,screen.previewFace,screen.previewOutfit)}
+        Text {x:0;y:536;width:350;height:40;text:!screen.lookAvailable ? "Примерка закрытой вещи. Для сохранения заверши её категорию." : screen.lookChanged ? "Новый образ ещё не сохранён." : "Образ сохранён";color:screen.lookAvailable?"#a9c2bd":"#d5bb87";font.family:"DejaVu Sans";font.pixelSize:15;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
         Row {x:390;y:88;spacing:10
             Repeater {model:[{id:"outfit",name:"ОДЕЖДА"},{id:"head",name:"ГОЛОВНЫЕ УБОРЫ"},{id:"face",name:"АКСЕССУАРЫ"}]
                 RetroButton {required property var modelData;objectName:"wardrobeTab_"+modelData.id;text:modelData.name;implicitWidth:245;implicitHeight:44;font.pixelSize:21;accent:screen.wardrobeSlot===modelData.id;onClicked:screen.wardrobeSlot=modelData.id}
@@ -119,11 +143,25 @@ Item {
         ScrollView {x:390;y:150;width:774;height:410;clip:true;contentWidth:availableWidth;ScrollBar.vertical.policy:ScrollBar.AlwaysOn
             Grid {width:750;columns:3;columnSpacing:12;rowSpacing:12
                 Repeater {model:screen.companionModel?screen.companionModel.wardrobe.filter(e=>e.slot===screen.wardrobeSlot):[]
-                    Rectangle {required property var modelData;width:238;height:190;color:modelData.equipped?"#283d4f":"#10213c";border.color:modelData.equipped?"#ddcc8b":"#4a5d78"
-                        GearPreview {x:60;y:8;width:118;height:96;item:parent.modelData.id;opacity:parent.modelData.unlocked?1:0.48}
-                        Text {x:8;y:107;width:222;height:32;text:parent.modelData.name;color:"#e3d6a5";font.pixelSize:22;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight}
-                        RetroButton {x:12;y:144;implicitWidth:214;implicitHeight:34;font.pixelSize:18;text:parent.modelData.equipped?"НАДЕТО":parent.modelData.unlocked?"НАДЕТЬ":"ЗАКРЫТО";enabled:parent.modelData.unlocked&&!parent.modelData.equipped;onClicked:screen.companionModel.equip(parent.modelData.slot+":"+parent.modelData.id)}
-                        MouseArea {anchors.fill:parent;enabled:!parent.modelData.unlocked;hoverEnabled:true;ToolTip.visible:containsMouse;ToolTip.text:"За категорию «"+(screen.chapters.find(c=>c.id===parent.modelData.category)||{name:"Котология"}).name+"»"}
+                    Rectangle {
+                        id:card
+                        required property var modelData
+                        objectName:"wardrobeItem_"+modelData.slot+"_"+modelData.id
+                        property bool selected:screen.selected(modelData.slot)===modelData.id
+                        width:238;height:174
+                        color:selected?"#283d4f":itemMouse.containsMouse?"#203d58":"#10213c"
+                        border.color:activeFocus||itemMouse.containsMouse?"#ffffff":selected?"#ddcc8b":"#4a5d78";border.width:selected||activeFocus?3:1
+                        activeFocusOnTab:true
+                        Accessible.role:Accessible.Button;Accessible.name:modelData.name;Accessible.onPressAction:screen.tryOn(modelData.slot,modelData.id)
+                        Keys.onReturnPressed:screen.tryOn(modelData.slot,modelData.id)
+                        Keys.onEnterPressed:screen.tryOn(modelData.slot,modelData.id)
+                        Keys.onSpacePressed:screen.tryOn(modelData.slot,modelData.id)
+                        GearPreview {x:60;y:12;width:118;height:100;item:card.modelData.id;opacity:card.modelData.unlocked||card.selected?1:0.65}
+                        Text {x:8;y:126;width:222;height:32;text:card.modelData.name;color:"#e3d6a5";font.pixelSize:22;horizontalAlignment:Text.AlignHCenter;elide:Text.ElideRight}
+                        Canvas {x:208;y:10;width:20;height:24;visible:!card.modelData.unlocked;onPaint:{let c=getContext("2d");c.reset();c.strokeStyle="#a6b8bf";c.lineWidth=2;c.strokeRect(3,10,14,12);c.beginPath();c.arc(10,9,5,Math.PI,0);c.stroke()}}
+                        MouseArea {id:itemMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{card.forceActiveFocus();screen.tryOn(card.modelData.slot,card.modelData.id)}}
+                        ToolTip.visible:itemMouse.containsMouse&&!modelData.unlocked
+                        ToolTip.text:"Награда за категорию «"+(screen.chapters.find(c=>c.id===modelData.category)||{name:"Котология"}).name+"». Доступна примерка."
                     }
                 }
             }

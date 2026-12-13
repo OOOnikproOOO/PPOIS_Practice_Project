@@ -59,7 +59,30 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         auto faceTab=FindVisualItem(window->contentItem(),"wardrobeTab_face"); ASSERT_NE(faceTab,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,faceTab->mapToScene(QPointF(faceTab->width()/2,faceTab->height()/2)).toPoint());
         EXPECT_EQ(screen->property("wardrobeSlot").toString(),"face"); capture("cat-accessories");
-        screen->setProperty("wardrobeSlot","outfit");
+        // Try locked rewards with full-card clicks; only Save can change the menu cat.
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
+        auto locked=FindVisualItem(window->contentItem(),"wardrobeItem_head_laurel"); ASSERT_NE(locked,nullptr);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,locked->mapToScene(QPointF(locked->width()/2,locked->height()/2)).toPoint());
+        auto save=FindVisualItem(window->contentItem(),"saveCatLook"); ASSERT_NE(save,nullptr);
+        EXPECT_EQ(screen->property("previewHead").toString(),"laurel"); EXPECT_FALSE(save->isEnabled());
+        EXPECT_EQ(companion.head(),"foil"); capture("cat-locked-preview");
+        auto empty=FindVisualItem(window->contentItem(),"wardrobeItem_head_none"); ASSERT_NE(empty,nullptr);
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,empty->mapToScene(QPointF(empty->width()/2,empty->height()/2)).toPoint());
+        EXPECT_EQ(companion.head(),"foil"); EXPECT_TRUE(save->isEnabled()); capture("cat-save-preview");
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,save->mapToScene(QPointF(save->width()/2,save->height()/2)).toPoint());
+        EXPECT_EQ(companion.head(),"none"); EXPECT_FALSE(save->isEnabled());
+        screen->setProperty("previewHead","scholar");
+        window->setProperty("page","menu");
+        QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
+        EXPECT_EQ(window->property("page").toString(),"achievements");
+        EXPECT_FALSE(screen->property("wardrobeOpen").toBool()); EXPECT_TRUE(screen->property("chapter").toString().isEmpty());
+        EXPECT_EQ(screen->property("previewHead").toString(),"none"); EXPECT_EQ(companion.head(),"none");
+        EXPECT_TRUE(companion.saveLook("foil","none","kimono"));
+        // A gong ducks the music for its initial strike, without waiting for its long tail.
+        game.setAudio(false,true,0.2,0.4); ASSERT_TRUE(QMetaObject::invokeMethod(&game,"modeFinished"));
+        EXPECT_TRUE(window->property("gongDucking").toBool()); QTest::qWait(750); EXPECT_TRUE(window->property("gongDucking").toBool());
+        QTRY_VERIFY_WITH_TIMEOUT(!window->property("gongDucking").toBool(),500);
+        game.setAudio(false,false,0.2,0.4);
         game.startTraining("Тест",{1},100,100,1); game.submit(game.state()["primaryAnswer"].toString());
         QTRY_VERIFY(integration.Model().unlockedCount()>0);
         auto toast=window->findChild<QQuickItem*>("achievementToast"); ASSERT_NE(toast,nullptr); EXPECT_TRUE(toast->isVisible()); capture("achievement-notification");
@@ -217,4 +240,39 @@ TEST(AchievementView, CountersBecomeDatesOnlyAfterEveryStageIsComplete) {
     }
 
     EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
+}
+
+TEST(CatCompanion, LockedLookIsRejectedWithoutSavingAnySlotsOrFashionBadge) {
+    QSettings().clear(); AchievementModel model; CatCompanion cat(model);
+    EXPECT_FALSE(cat.saveLook("none","glasses","kimono"));
+    EXPECT_EQ(cat.head(),"scholar"); EXPECT_EQ(cat.face(),"none"); EXPECT_EQ(cat.outfit(),"none");
+    EXPECT_FALSE(QSettings().value("cat/dressed",false).toBool());
+    EXPECT_TRUE(cat.saveLook("none","none","kimono"));
+    EXPECT_EQ(cat.head(),"none"); EXPECT_EQ(cat.outfit(),"kimono");
+    EXPECT_TRUE(QSettings().value("cat/dressed",false).toBool());
+    EXPECT_FALSE(cat.saveLook("invented","none","none"));
+    CatCompanion restored(model); EXPECT_EQ(restored.head(),"none"); EXPECT_EQ(restored.outfit(),"kimono");
+}
+
+TEST(AchievementToast, NoticesDisappearAutomaticallyAfterTwoSecondsInOrder) {
+    QQmlApplicationEngine engine;
+    engine.loadData(R"qml(
+        import QtQuick
+        import QtQuick.Window
+        import "qrc:/gui/qml"
+        Window {width:600;height:180;visible:true
+            AchievementToast {id:notice;objectName:"notice"}
+            function sendNotices() {notice.enqueue({id:"first",name:"Первое"});notice.enqueue({id:"second",name:"Второе"})}
+        }
+    )qml");
+    ASSERT_EQ(engine.rootObjects().size(),1);
+    auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
+    auto notice=window->findChild<QQuickItem*>("notice"); ASSERT_NE(notice,nullptr);
+    ASSERT_TRUE(QMetaObject::invokeMethod(window,"sendNotices"));
+    auto currentId=[&]{return notice->property("current").value<QJSValue>().property("id").toString();};
+    EXPECT_EQ(currentId(),"first"); EXPECT_EQ(FindVisualItem(window->contentItem(),"dismissAchievement"),nullptr);
+    QTest::qWait(1700); EXPECT_TRUE(notice->isVisible()); EXPECT_EQ(currentId(),"first");
+    QTRY_COMPARE_WITH_TIMEOUT(currentId(),"second",700);
+    QTest::qWait(1700); EXPECT_TRUE(notice->isVisible());
+    QTRY_VERIFY_WITH_TIMEOUT(!notice->isVisible(),700);
 }

@@ -16,10 +16,11 @@ ApplicationWindow {
     property int selectedCell: -1
     property bool flashOn: true
     property string roundLabel: ""
-    readonly property bool cuePlaying: opening.playing || catSound.playing || fanfareSound.playing || endSound.playing || noAnswerSound.playing || previewSound.playing || rightSound.playing || wrongSound.playing || achievementSound.playing
+    readonly property bool cuePlaying: opening.playing || catSound.playing || fanfareSound.playing || (endSound.playing && gongDucking) || noAnswerSound.playing || previewSound.playing || rightSound.playing || wrongSound.playing || achievementSound.playing
     function beginSelection(cell) { selectedCell = cell; rowFlash.restart() }
-    function playCue(cue) { stopCues(); if(window.s.sounds) cue.play() }
-    function stopCues() { rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
+    property bool gongDucking: false
+    function playCue(cue) { stopCues(); if(window.s.sounds) { if(cue === endSound) { gongDucking=true; gongRecovery.restart() } cue.play() } }
+    function stopCues() { gongDucking=false; gongRecovery.stop(); rightSound.stop(); wrongSound.stop(); catSound.stop(); fanfareSound.stop(); endSound.stop(); noAnswerSound.stop() }
     property real menuShift: 17
     property int serial: 0
     property var chosenCategories: []
@@ -60,7 +61,7 @@ ApplicationWindow {
         function onResponseSubmitted(correct) { window.playCue(correct ? rightSound : wrongSound) }
         function onChanged() { if(game.state.answered && page === "question") Qt.callLater(function() { continueButton.forceActiveFocus() }); if (game.state.serial !== window.serial) { window.serial = game.state.serial; answerInput.text = ""; reveal.restart(); Qt.callLater(function() { answerInput.forceActiveFocus() }) } if (game.state.screen !== window.backendScreen) { window.backendScreen = game.state.screen; window.page = game.state.screen } }
     }
-    onPageChanged: { if(page !== "board" && page !== "roundEnd") { roundIntro.stop(); roundBanner.visible = false } reveal.restart(); answerInput.text = ""; selectedCell = -1;  audio.stop(); if(page === "question") Qt.callLater(function() { answerInput.forceActiveFocus() }) }
+    onPageChanged: { if(page === "achievements") achievementPage.reset(); if(page !== "board" && page !== "roundEnd") { roundIntro.stop(); roundBanner.visible = false } reveal.restart(); answerInput.text = ""; selectedCell = -1;  audio.stop(); if(page === "question") Qt.callLater(function() { answerInput.forceActiveFocus() }) }
     Item {
         id: stage
         width: 1280; height: 800
@@ -258,7 +259,7 @@ ApplicationWindow {
                     RetroButton { text: "АРХИВ"; onClicked: game.showHistory() }
                 }
             }
-            AchievementScreen { objectName: "achievementScreen"; anchors.fill: parent; visible: page === "achievements"; achievementModel: window.achievementModel; companionModel: window.catCompanion }
+            AchievementScreen { id: achievementPage; objectName: "achievementScreen"; anchors.fill: parent; visible: page === "achievements"; achievementModel: window.achievementModel; companionModel: window.catCompanion }
             Item {
                 anchors.fill: parent; visible: page === "farewell"
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: "ДО НОВЫХ ВСТРЕЧ!"; font.pixelSize: 70; font.bold: true; color: "#eee2a6" }
@@ -345,6 +346,7 @@ ApplicationWindow {
     Connections { target: game; function onChanged() { if(!window.s.sounds) { window.stopCues(); opening.stop(); previewSound.stop() } if(window.s.music && backgroundMusic.playbackState !== MediaPlayer.PlayingState) backgroundMusic.play(); else if(!window.s.music && backgroundMusic.playbackState === MediaPlayer.PlayingState) backgroundMusic.pause() } }
     SoundEffect { id: catSound; source: "qrc:/gui/assets/cat.wav"; volume: window.s.soundVolume }
     SoundEffect { id: fanfareSound; source: "qrc:/gui/assets/fanfare.wav"; volume: window.s.soundVolume }
+    Timer { id: gongRecovery; interval: 1000; onTriggered: window.gongDucking=false }
     SoundEffect { id: endSound; source: "qrc:/gui/assets/roundEnd.wav"; volume: window.s.soundVolume }
     SoundEffect { id: noAnswerSound; source: "qrc:/gui/assets/noanswer.wav"; volume: window.s.soundVolume }
     SoundEffect { id: previewSound; source: "qrc:/gui/assets/meow.wav"; volume: window.s.soundVolume }
@@ -365,7 +367,7 @@ ApplicationWindow {
             RetroSlider { objectName: "musicSlider"; monochrome: true; width: 430; from: 0; to: 1; value: window.s.musicVolume; onMoved: game.setAudio(window.s.music,window.s.sounds,value,window.s.soundVolume) }
             RetroCheckBox { monochrome: true; text: "Звуки вопросов и ответов"; checked: window.s.sounds; onClicked: game.setAudio(window.s.music,checked,window.s.musicVolume,window.s.soundVolume) }
             RetroSlider { objectName: "soundSlider"; monochrome: true; width: 430; from: 0; to: 1; value: window.s.soundVolume; onMoved: { game.setAudio(window.s.music,window.s.sounds,window.s.musicVolume,value); if(!previewTimer.running && !previewSound.playing) previewTimer.start() } }
-            RetroCheckBox { objectName: "fullScreenToggle"; monochrome: true; text: "Полноэкранный режим · F11"; checked: window.s.fullScreen; onClicked: window.setFullScreen(checked) }
+            RetroCheckBox { objectName: "fullScreenToggle"; monochrome: true; text: "Полноэкранный режим"; checked: window.s.fullScreen; onClicked: window.setFullScreen(checked) }
             RetroCheckBox { monochrome: true; text: "Выпуклый экран"; checked: window.s.curvature; onClicked: game.setCurvature(checked) }
             RetroCheckBox { monochrome: true; text: "Экранные помехи"; checked: window.s.effects; onClicked: game.setEffects(checked) }
         }
