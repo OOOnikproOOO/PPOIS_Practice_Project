@@ -101,7 +101,7 @@ ApplicationWindow {
                         RetroButton { objectName: "achievementsButton"; text: "ДОСТИЖЕНИЯ"; implicitWidth: 244; onClicked: page = "achievements" }
                     }
                 }
-                Cat { id: menuCat; headGear: window.catCompanion ? window.catCompanion.head : "scholar"; faceGear: window.catCompanion ? window.catCompanion.face : "none"; outfitGear: window.catCompanion ? window.catCompanion.outfit : "none"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if(window.catCompanion) window.catCompanion.pet(); catNod.restart(); catResponse.visible=true; catBubbleTimer.restart(); if(window.s.sounds) { previewSound.stop(); previewSound.play() } } } Text { id: catResponse; x: 120; y: 30; text: "Мур!"; color: "#e6d899"; font.pixelSize: 32; visible: false }
+                Cat { id: menuCat; headGear: window.catCompanion ? window.catCompanion.head : "scholar"; faceGear: window.catCompanion ? window.catCompanion.face : "none"; outfitGear: window.catCompanion ? window.catCompanion.outfit : "none"; MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { if(window.catCompanion) window.catCompanion.pet(); catNod.restart(); catResponse.visible=true; catBubbleTimer.restart(); if(window.s.sounds && !previewSound.playing) previewSound.play() } } Text { id: catResponse; x: 120; y: 30; text: "Мур!"; color: "#e6d899"; font.pixelSize: 32; visible: false }
                     Timer { id: catBubbleTimer; interval: 1100; onTriggered: catResponse.visible=false }
                     SequentialAnimation { id: catNod; NumberAnimation { target: menuCat; property: "scale"; to: 1.025; duration: 100 } NumberAnimation { target: menuCat; property: "scale"; to: 1; duration: 220 } }
                     objectName: "menuCat"; x: 600 + window.menuShift; y: -20; width: 600; height: 690; animated: true }
@@ -349,7 +349,7 @@ ApplicationWindow {
     SoundEffect { id: noAnswerSound; source: "qrc:/gui/assets/noanswer.wav"; volume: window.s.soundVolume }
     SoundEffect { id: previewSound; source: "qrc:/gui/assets/meow.wav"; volume: window.s.soundVolume }
     Timer { id: previewTimer; interval: 150; onTriggered: { if(window.s.sounds && !previewSound.playing) previewSound.play() } }
-    Timer { id: achievementCue; interval: 180; onTriggered: { if(!window.s.sounds) return; if(rightSound.playing || wrongSound.playing || fanfareSound.playing || catSound.playing || endSound.playing) restart(); else achievementSound.play() } }
+    Timer { id: achievementCue; interval: 180; onTriggered: { if(!window.s.sounds) return; if(rightSound.playing || wrongSound.playing || fanfareSound.playing || catSound.playing || endSound.playing || opening.playing || noAnswerSound.playing || previewSound.playing) restart(); else achievementSound.play() } }
     SoundEffect { id: achievementSound; source: "qrc:/gui/assets/achievement.wav"; volume: window.s.soundVolume }
     SoundEffect { id: opening; source: "qrc:/gui/assets/open.wav"; volume: window.s.soundVolume }
     SoundEffect { id: rightSound; source: "qrc:/gui/assets/right.wav"; volume: window.s.soundVolume }
