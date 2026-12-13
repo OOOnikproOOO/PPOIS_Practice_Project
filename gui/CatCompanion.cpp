@@ -38,6 +38,10 @@ QVariantList CatCompanion::wardrobe() const {
     item("bow","Бабочка эрудита","outfit","basic"); item("glasses","Очки профессора","face","mastery");
     item("laurel","Лавровый венок","head","game"); item("eyepatch","Повязка искателя знаний","face","training");
     item("cape","Мантия коллекционера","outfit","extra"); item("foil","Шапочка из фольги","head","pet");
+    // Stable ordering keeps each slot's "none" choice first among available items.
+    std::stable_sort(result.begin(),result.end(),[](const QVariant& a,const QVariant& b) {
+        return a.toMap()["unlocked"].toBool() > b.toMap()["unlocked"].toBool();
+    });
     return result;
 }
 void CatCompanion::award(){ for(const auto& item:badges()){auto a=item.toMap();if(!a["unlocked"].toBool() && a["progress"].toInt()>=a["target"].toInt()){

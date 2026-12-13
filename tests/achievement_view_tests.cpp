@@ -104,6 +104,14 @@ TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
     EXPECT_FALSE(cat.equip("head:laurel"));
     for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
     EXPECT_TRUE(cat.equip("head:foil"));
+    for(const auto& slot:{"head","face","outfit"}) {
+        bool reachedLocked=false;
+        for(const auto& value:cat.wardrobe()) {
+            const auto item=value.toMap(); if(item["slot"]!=slot) continue;
+            if(item["unlocked"].toBool()) EXPECT_FALSE(reachedLocked);
+            else reachedLocked=true;
+        }
+    }
     EXPECT_FALSE(cat.equip("invalid"));
 }
 
