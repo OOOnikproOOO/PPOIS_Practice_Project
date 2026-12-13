@@ -59,6 +59,8 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         auto faceTab=FindVisualItem(window->contentItem(),"wardrobeTab_face"); ASSERT_NE(faceTab,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,faceTab->mapToScene(QPointF(faceTab->width()/2,faceTab->height()/2)).toPoint());
         EXPECT_EQ(screen->property("wardrobeSlot").toString(),"face"); capture("cat-accessories");
+        screen->setProperty("previewHead","none"); screen->setProperty("previewFace","eyepatch"); capture("bandana-pirate-preview");
+        screen->setProperty("previewHead","foil"); screen->setProperty("previewFace","none");
         // Try locked rewards with full-card clicks; only Save can change the menu cat.
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
         auto locked=FindVisualItem(window->contentItem(),"wardrobeItem_head_laurel"); ASSERT_NE(locked,nullptr);
