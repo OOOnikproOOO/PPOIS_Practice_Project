@@ -192,7 +192,8 @@ TEST(CatArtwork, WardrobeLookbook) {
     const QList<QVariantList> groups={
         {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Шапочка из фольги"},{"head","foil"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
         {QVariantMap{{"name","Попутный ветер"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
-        {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}}
+        {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}},
+        {QVariantMap{{"name","Воротничок ведущего"},{"outfit","collar"}},QVariantMap{{"name","С очками"},{"outfit","collar"},{"face","glasses"}},QVariantMap{{"name","С лавровым венком"},{"outfit","collar"},{"head","laurel"}}}
     };
     for(int i=0;i<groups.size();++i) {
         window->setProperty("looks",groups[i]); QTest::qWait(400);
