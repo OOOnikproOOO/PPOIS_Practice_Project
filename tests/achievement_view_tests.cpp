@@ -354,6 +354,8 @@ TEST(AchievementView, StarWardrobeAndMediaQuestionsHaveSeparateLayoutRegions) {
     engine.load(QUrl("qrc:/gui/qml/Main.qml"));ASSERT_EQ(engine.rootObjects().size(),1);
     auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front());ASSERT_NE(window,nullptr);
     auto capture=[&](const QString& name){QTest::mouseMove(window,QPoint(640,90));QTest::qWait(350);auto dir=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR");if(!dir.isEmpty()){QDir().mkpath(dir);EXPECT_TRUE(window->grabWindow().save(dir+"/"+name+".png"));}};
+    auto divider=window->findChild<QQuickItem*>("footerDivider");auto mainContent=window->findChild<QQuickItem*>("mainContent");ASSERT_NE(divider,nullptr);ASSERT_NE(mainContent,nullptr);
+    EXPECT_LT(divider->parentItem()->childItems().indexOf(divider),divider->parentItem()->childItems().indexOf(mainContent));
     capture("star-menu");window->setProperty("page","achievements");auto screen=window->findChild<QObject*>("achievementScreen");ASSERT_NE(screen,nullptr);screen->setProperty("chapter","star");EXPECT_EQ(EntryCount(screen),3);capture("star-category");
     screen->setProperty("wardrobeOpen",true);screen->setProperty("wardrobeSlot","head");capture("star-wardrobe");screen->setProperty("previewHead","tophat");capture("magician-wardrobe");screen->setProperty("previewHead","wizard");
     game.startTraining("Тест",{17},100,200,2);ASSERT_EQ(game.state()["kind"].toString(),"audio");
@@ -363,6 +365,9 @@ TEST(AchievementView, StarWardrobeAndMediaQuestionsHaveSeparateLayoutRegions) {
     auto media=window->findChild<QQuickItem*>("questionMedia");auto text=window->findChild<QQuickItem*>("questionText");auto controls=window->findChild<QQuickItem*>("audioControls");auto answer=window->findChild<QQuickItem*>("answerRow");
     ASSERT_NE(media,nullptr);ASSERT_NE(text,nullptr);ASSERT_NE(controls,nullptr);ASSERT_NE(answer,nullptr);
     EXPECT_LE(media->y()+media->height(),controls->y());EXPECT_LE(text->y()+text->height(),answer->y());
+    auto note=window->findChild<QQuickItem*>("musicalNote");ASSERT_NE(note,nullptr);
+    game.revealAnswer();EXPECT_FALSE(note->isVisible());EXPECT_FALSE(controls->isVisible());EXPECT_LT(text->y(),290);capture("audio-answer-layout");
+
     game.startTraining("Тест",{81},300,300,1);ASSERT_EQ(game.state()["kind"].toString(),"image");capture("image-question-layout");
     EXPECT_LE(media->y()+media->height(),text->y());EXPECT_LE(text->y()+text->height(),answer->y());
     EXPECT_LE(text->property("contentHeight").toReal(),text->height()+1);

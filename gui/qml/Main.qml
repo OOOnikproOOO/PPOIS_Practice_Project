@@ -79,8 +79,9 @@ ApplicationWindow {
         }
         Rectangle { x: 44; y: 72; width: 1192; height: 1; color: "#4a5b85" }
 
+        Rectangle { objectName:"footerDivider";x:44;y:730;width:1192;height:1;color:"#4a5b85" }
         Item {
-            id: content
+            objectName:"mainContent";id: content
             x: 56; y: 100; width: 1168; height: 590
             ParallelAnimation { id: reveal; NumberAnimation { target: content; property: "opacity"; from: 0; to: 1; duration: window.s.effects ? 240 : 0 } NumberAnimation { target: content; property: "scale"; from: 0.975; to: 1; duration: window.s.effects ? 300 : 0; easing.type: Easing.OutCubic } }
             Item {
@@ -172,11 +173,11 @@ ApplicationWindow {
                 Text { anchors.right: parent.right; y: 4; visible: window.s.training; text: "ВОПРОС " + window.s.number + " / " + window.s.total; color: "#a5b8d5"; font.pixelSize: 22 }
                 Item {
                     id: mediaArea;objectName:"questionMedia"; x: window.s.kind === "image" ? 75 : 300; y: 42; width: window.s.kind === "image" ? 1018 : 568; height: window.s.kind === "image" ? (window.s.answered ? 210 : 260) : 190
-                    visible: window.s.kind !== "text"
+                    visible: window.s.kind !== "text" && !(window.s.kind === "audio" && window.s.answered)
                     Image { anchors.fill: parent; visible: window.s.kind === "image"; source: window.s.kind === "image" ? window.s.media : ""; fillMode: Image.PreserveAspectFit; smooth: true }
                     Text { anchors.centerIn: parent; visible: window.s.kind === "image" && parent.children[0].status === Image.Error; text: "Изображение недоступно"; color: "#e7bb97"; font.pixelSize: 24 }
                     Canvas {
-                        id: clef; objectName:"musicalNote";anchors.centerIn: parent; width: 110; height: 172; visible: window.s.kind === "audio"
+                        id: clef; objectName:"musicalNote";anchors.centerIn: parent; width: 110; height: 172; visible: window.s.kind === "audio" && !window.s.answered
                         transform: Rotation { id: spin; objectName:"noteRotation";origin.x: 55; origin.y: 86; axis.x: 0; axis.y: 1; axis.z: 0 }
                         Timer { interval: 16; repeat: true; running: clef.visible && page === "question" && !window.s.answered && audio.playbackState === MediaPlayer.PlayingState; onTriggered: spin.angle = (spin.angle + 360 * interval / 5600) % 360 }
                         onPaint: {
@@ -188,7 +189,7 @@ ApplicationWindow {
                     }
                 }
                 Text {
-                    objectName:"questionText";x: 75; y: window.s.kind === "image" ? (window.s.answered ? 262 : 312) : window.s.kind === "text" ? 88 : 290; width: 1018; height: window.s.kind === "image" ? 120 : window.s.kind === "text" ? 256 : 100
+                    objectName:"questionText";x: 75; y: window.s.kind === "image" ? (window.s.answered ? 262 : 312) : window.s.kind === "text" ? 88 : window.s.answered ? 190 : 290; width: 1018; height: window.s.kind === "image" ? 120 : window.s.kind === "text" ? 256 : window.s.answered ? 170 : 100
                     text: window.s.text || ""; color: "#f0e6b8"; font.family: "Oswald"; font.pixelSize: window.s.kind === "text" ? 36 : 28
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; lineHeight: 0.96
                     fontSizeMode: Text.Fit; minimumPixelSize: 22
@@ -197,7 +198,7 @@ ApplicationWindow {
                     RetroButton { text: audio.playbackState === MediaPlayer.PlayingState ? "ПАУЗА" : "СЛУШАТЬ"; implicitHeight: 32; font.pixelSize: 18; onClicked: audio.playbackState === MediaPlayer.PlayingState ? audio.pause() : audio.play() }
                     RetroButton { text: "СНАЧАЛА"; implicitHeight: 32; font.pixelSize: 18; onClicked: { audio.position = 0; audio.play() } }
                 }
-                Text { x: 115; y: 390; visible: window.s.kind === "audio" && audio.error !== MediaPlayer.NoError; text: "Не удалось воспроизвести аудио. Проверьте файл и устройство звука."; color: "#e9b398"; font.pixelSize: 20 }
+                Text { x: 115; y: 390; visible: window.s.kind === "audio" && !window.s.answered && audio.error !== MediaPlayer.NoError; text: "Не удалось воспроизвести аудио. Проверьте файл и устройство звука."; color: "#e9b398"; font.pixelSize: 20 }
                 Row { objectName: "answerRow"; anchors.horizontalCenter: parent.horizontalCenter; y: window.s.kind === "image" ? 454 : 425; spacing: 12; visible: !window.s.answered
                     TextField { id: answerInput; objectName: "answerInput"; width: 635; height: 53; placeholderText: "Твой ответ…"; placeholderTextColor: "#a2b5cf"; color: "#eff0db"; font.family: "DejaVu Sans"; font.pixelSize: 22; selectByMouse: true; maximumLength: 250
                         background: Rectangle { color: "#081737"; border.color: answerInput.activeFocus ? "#e5d58b" : "#6c84b2" }
@@ -294,7 +295,7 @@ ApplicationWindow {
         BroadcastNoise { anchors.fill: parent; curved: window.curvatureInput; active: window.s.effects; z: 40 }
         IconArtwork { objectName: "exportIcon"; width: 512; height: 512; visible: window.exportingIcon; z: 100 }
         Text { x: 56; y: 698; width: 1168; text: window.s.error; color: "#f3b2a1"; font.pixelSize: 20; elide: Text.ElideRight }
-        Rectangle { x: 44; y: 730; width: 1192; height: 1; color: "#4a5b85" }
+
         Row { x: 56; y: 751; spacing: 40
             Text { text: window.s.player.toUpperCase(); color: "#e7d791"; font.pixelSize: 25 }
             Text { text: "СЧЁТ  " + window.s.score; color: "#edf1de"; font.pixelSize: 25 }
