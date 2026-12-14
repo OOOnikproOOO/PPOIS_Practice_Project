@@ -151,7 +151,7 @@ Item {
     Item {anchors.fill:parent;visible:screen.wardrobeOpen
         Cat {objectName:"wardrobeCat";x:0;y:80;width:350;height:390;headGear:screen.previewHead;faceGear:screen.previewFace;outfitGear:screen.previewOutfit}
         RetroButton {objectName:"saveCatLook";x:35;y:480;implicitWidth:280;implicitHeight:48;text:"СОХРАНИТЬ";accent:true;enabled:screen.lookChanged&&screen.lookAvailable;onClicked:screen.companionModel.saveLook(screen.previewHead,screen.previewFace,screen.previewOutfit)}
-        Text {x:0;y:536;width:350;height:40;text:!screen.lookAvailable ? "Примерка закрытой вещи" : screen.lookChanged ? "Новый образ ещё не сохранён." : "Образ сохранён";color:screen.lookAvailable?"#a9c2bd":"#d5bb87";font.family:"DejaVu Sans";font.pixelSize:15;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
+        Text {x:0;y:536;width:350;height:40;text:!screen.lookAvailable ? "Примерка закрытой вещи" : screen.lookChanged ? "Новый образ ещё не сохранён" : "Образ сохранён";color:screen.lookAvailable?"#a9c2bd":"#d5bb87";font.family:"DejaVu Sans";font.pixelSize:15;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.WordWrap}
         Row {x:390;y:88;spacing:12
             Repeater {model:[{id:"outfit",name:"ОДЕЖДА"},{id:"head",name:"ГОЛОВНЫЕ УБОРЫ"},{id:"face",name:"АКСЕССУАРЫ"}]
                 RetroButton {required property var modelData;objectName:"wardrobeTab_"+modelData.id;text:modelData.name;implicitWidth:238;implicitHeight:44;font.pixelSize:21;accent:screen.wardrobeSlot===modelData.id;onClicked:screen.wardrobeSlot=modelData.id}
