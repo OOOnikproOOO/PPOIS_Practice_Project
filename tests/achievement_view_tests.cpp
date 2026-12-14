@@ -48,7 +48,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,button->mapToScene(QPointF(button->width()/2,button->height()/2)).toPoint());
         EXPECT_EQ(window->property("page").toString(),"achievements");
         auto screen=window->findChild<QObject*>("achievementScreen"); ASSERT_NE(screen,nullptr);
-        EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),8); capture("achievement-categories");
+        EXPECT_EQ(screen->property("chapters").value<QJSValue>().toVariant().toList().size(),9); capture("achievement-categories");
         auto categoryFlick=window->findChild<QObject*>("categoryFlick"); ASSERT_NE(categoryFlick,nullptr);
         EXPECT_GT(categoryFlick->property("contentHeight").toReal(),categoryFlick->property("height").toReal());
         QWheelEvent wheel(QPointF(600,400),window->mapToGlobal(QPoint(600,400)),QPoint(),QPoint(0,-120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
@@ -61,7 +61,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         screen->setProperty("chapter","basic"); EXPECT_EQ(EntryCount(screen),4); capture("achievement-stages");
         screen->setProperty("chapter","pet"); EXPECT_EQ(EntryCount(screen),2);
         QSettings().setValue("cat/dressed",true); for(int i=0;i<100;++i) companion.pet(); EXPECT_EQ(companion.clicks(),100); capture("achievement-pet-stars");
-        EXPECT_TRUE(companion.equip("outfit:none")); EXPECT_TRUE(companion.equip("head:foil"));
+        EXPECT_TRUE(companion.equip("outfit:none")); EXPECT_TRUE(companion.equip("head:tophat"));
         EXPECT_FALSE(companion.equip("head:laurel"));
         screen->setProperty("wardrobeOpen",true); capture("cat-wardrobe");
         auto headTab=FindVisualItem(window->contentItem(),"wardrobeTab_head"); ASSERT_NE(headTab,nullptr);
@@ -73,7 +73,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         screen->setProperty("previewHead","none"); screen->setProperty("previewFace","eyepatch"); screen->setProperty("previewOutfit","bandana"); capture("bandana-pirate-preview");
         screen->setProperty("previewFace","glasses"); screen->setProperty("previewOutfit","collar"); capture("collar-preview");
         screen->setProperty("previewOutfit","none");
-        screen->setProperty("previewHead","foil"); screen->setProperty("previewFace","none");
+        screen->setProperty("previewHead","tophat"); screen->setProperty("previewFace","none");
         // Try locked rewards with full-card clicks; only Save can change the menu cat.
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,headTab->mapToScene(QPointF(headTab->width()/2,headTab->height()/2)).toPoint());
         auto locked=FindVisualItem(window->contentItem(),"wardrobeItem_head_laurel"); ASSERT_NE(locked,nullptr);
@@ -82,10 +82,10 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_EQ(screen->property("previewHead").toString(),"laurel"); EXPECT_FALSE(save->isEnabled());
         QTest::mouseMove(window,save->mapToScene(QPointF(save->width()/2,save->height()/2)).toPoint()); QTest::qWait(150);
         EXPECT_FALSE(save->property("hovered").toBool());
-        EXPECT_EQ(companion.head(),"foil"); capture("cat-locked-preview");
+        EXPECT_EQ(companion.head(),"tophat"); capture("cat-locked-preview");
         auto empty=FindVisualItem(window->contentItem(),"wardrobeItem_head_none"); ASSERT_NE(empty,nullptr);
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,empty->mapToScene(QPointF(empty->width()/2,empty->height()/2)).toPoint());
-        EXPECT_EQ(companion.head(),"foil"); EXPECT_TRUE(save->isEnabled()); capture("cat-save-preview");
+        EXPECT_EQ(companion.head(),"tophat"); EXPECT_TRUE(save->isEnabled()); capture("cat-save-preview");
         QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,save->mapToScene(QPointF(save->width()/2,save->height()/2)).toPoint());
         EXPECT_EQ(companion.head(),"none"); EXPECT_FALSE(save->isEnabled());
         screen->setProperty("previewHead","scholar");
@@ -94,7 +94,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_EQ(window->property("page").toString(),"achievements");
         EXPECT_FALSE(screen->property("wardrobeOpen").toBool()); EXPECT_TRUE(screen->property("chapter").toString().isEmpty());
         EXPECT_EQ(screen->property("previewHead").toString(),"none"); EXPECT_EQ(companion.head(),"none");
-        EXPECT_TRUE(companion.saveLook("foil","none","none"));
+        EXPECT_TRUE(companion.saveLook("tophat","none","none"));
         // A gong ducks the music for its initial strike, without waiting for its long tail.
         game.setAudio(false,true,0.2,0.4); ASSERT_TRUE(QMetaObject::invokeMethod(&game,"modeFinished"));
         EXPECT_TRUE(window->property("gongDucking").toBool()); QTest::qWait(1750); EXPECT_TRUE(window->property("gongDucking").toBool());
@@ -108,7 +108,7 @@ TEST(AchievementView, CatalogFilteringUnlockNotificationAndReload) {
         EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
     }
     GameController restored; AchievementIntegration saved(restored,path);
-    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"foil"); EXPECT_EQ(restoredCat.outfit(),"none");
+    EXPECT_GT(saved.Model().unlockedCount(),0); CatCompanion restoredCat(saved.Model()); EXPECT_EQ(restoredCat.clicks(),100); EXPECT_EQ(restoredCat.head(),"tophat"); EXPECT_EQ(restoredCat.outfit(),"none");
 }
 
 TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
@@ -120,7 +120,7 @@ TEST(CatCompanion, LockedRewardsAndCategoryCompletion) {
     model.Update(states,{}); EXPECT_TRUE(cat.equip("outfit:bow"));
     EXPECT_FALSE(cat.equip("head:laurel"));
     QSettings().setValue("cat/dressed",true); for(int i=0;i<101;++i) cat.pet(); EXPECT_EQ(cat.clicks(),100);
-    EXPECT_TRUE(cat.equip("head:foil"));
+    EXPECT_TRUE(cat.equip("head:tophat"));
     for(const auto& slot:{"head","face","outfit"}) {
         bool reachedLocked=false;
         for(const auto& value:cat.wardrobe()) {
@@ -137,7 +137,7 @@ TEST(CatCompanion, LegacyWardrobeMigratesAndEmptyChoicesComeFirst) {
     settings.setValue("cat/head","antenna"); settings.setValue("cat/outfit","scarf");
     settings.setValue("cat/clicks",100); settings.setValue("cat/dressed",true);
     AchievementModel model; CatCompanion migrated(model);
-    EXPECT_EQ(migrated.head(),"foil"); EXPECT_EQ(migrated.outfit(),"none");
+    EXPECT_EQ(migrated.head(),"tophat"); EXPECT_EQ(migrated.outfit(),"none");
     EXPECT_EQ(migrated.clicks(),100);
     for (const auto& slot : {"head","face","outfit"}) {
         bool first=true;
@@ -192,8 +192,9 @@ TEST(CatArtwork, WardrobeLookbook) {
     ASSERT_EQ(engine.rootObjects().size(),1);
     auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front()); ASSERT_NE(window,nullptr);
     const QList<QVariantList> groups={
-        {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Шапочка из фольги"},{"head","foil"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
-        {QVariantMap{{"name","Попутный ветер"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Колпак звездочёта"},{"head","wizard"}},QVariantMap{{"name","Цилиндр фокусника"},{"head","tophat"}},QVariantMap{{"name","Колпак с мантией"},{"head","wizard"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Цилиндр фокусника"},{"head","tophat"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
+        {QVariantMap{{"name","Бандана авантюриста"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
         {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}},
         {QVariantMap{{"name","Воротничок ведущего"},{"outfit","collar"}},QVariantMap{{"name","С очками"},{"outfit","collar"},{"face","glasses"}},QVariantMap{{"name","С лавровым венком"},{"outfit","collar"},{"head","laurel"}}}
     };
@@ -330,7 +331,7 @@ TEST(CatCompanion, CollectorStagesExcludeThemselvesAndKeepTheirAcquisitionDates)
     model.Update(states,{});
     EXPECT_TRUE(find("collector_5")["unlocked"].toBool());
     EXPECT_FALSE(find("collector_10")["unlocked"].toBool());
-    EXPECT_EQ(find("collector_10")["progress"].toInt(),5);
+    EXPECT_EQ(find("collector_10")["progress"].toInt(),6); // five core badges plus «Первая искра», not the collector stage
     const auto firstDate=find("collector_5")["unlockedAt"];
     for(int i=0;i<9;++i) states[i].unlockedAtUtcMs=123;
     model.Update(states,{}); EXPECT_TRUE(find("collector_10")["unlocked"].toBool()); EXPECT_FALSE(find("collector_20")["unlocked"].toBool());
@@ -339,4 +340,38 @@ TEST(CatCompanion, CollectorStagesExcludeThemselvesAndKeepTheirAcquisitionDates)
     EXPECT_EQ(find("collector_5")["unlockedAt"],firstDate);
     AchievementModel savedModel; CatCompanion restored(savedModel);
     for(const auto& value:restored.badges()) if(value.toMap()["id"].toString().startsWith("collector_")) EXPECT_TRUE(value.toMap()["unlocked"].toBool());
+}
+
+TEST(AchievementView, StarWardrobeAndMediaQuestionsHaveSeparateLayoutRegions) {
+    QSettings().clear();GameController game;game.setAudio(false,false,0.2,0.4);game.setEffects(false);
+    AchievementModel model;CatCompanion companion(model);
+    EXPECT_FALSE(companion.saveLook("wizard","none","none"));
+    auto states=achievements::AchievementRules::States({},nullptr);for(auto& state:states)state.unlockedAtUtcMs=123;model.Update(states,{});
+    EXPECT_TRUE(companion.saveLook("wizard","none","cape"));
+    QQmlApplicationEngine engine;QStringList warnings;
+    QObject::connect(&engine,&QQmlEngine::warnings,[&](const QList<QQmlError>& errors){for(const auto& e:errors)warnings<<e.toString();});
+    engine.rootContext()->setContextProperty("game",&game);engine.rootContext()->setContextProperty("companion",&companion);engine.rootContext()->setContextProperty("achievements",&model);
+    engine.load(QUrl("qrc:/gui/qml/Main.qml"));ASSERT_EQ(engine.rootObjects().size(),1);
+    auto window=qobject_cast<QQuickWindow*>(engine.rootObjects().front());ASSERT_NE(window,nullptr);
+    auto capture=[&](const QString& name){QTest::mouseMove(window,QPoint(640,90));QTest::qWait(350);auto dir=qEnvironmentVariable("OWNGAME_SCREENSHOT_DIR");if(!dir.isEmpty()){QDir().mkpath(dir);EXPECT_TRUE(window->grabWindow().save(dir+"/"+name+".png"));}};
+    auto divider=window->findChild<QQuickItem*>("footerDivider");auto mainContent=window->findChild<QQuickItem*>("mainContent");ASSERT_NE(divider,nullptr);ASSERT_NE(mainContent,nullptr);
+    EXPECT_LT(divider->parentItem()->childItems().indexOf(divider),divider->parentItem()->childItems().indexOf(mainContent));
+    capture("star-menu");window->setProperty("page","achievements");auto screen=window->findChild<QObject*>("achievementScreen");ASSERT_NE(screen,nullptr);screen->setProperty("chapter","star");EXPECT_EQ(EntryCount(screen),3);capture("star-category");
+    screen->setProperty("wardrobeOpen",true);screen->setProperty("wardrobeSlot","head");capture("star-wardrobe");screen->setProperty("previewHead","tophat");capture("magician-wardrobe");screen->setProperty("previewHead","wizard");
+    game.startTraining("Тест",{17},100,200,2);ASSERT_EQ(game.state()["kind"].toString(),"audio");
+    auto rotation=window->findChild<QObject*>("noteRotation");ASSERT_NE(rotation,nullptr);rotation->setProperty("angle",73);
+    game.revealAnswer();game.advance();EXPECT_EQ(rotation->property("angle").toReal(),0);
+    capture("audio-question-layout");
+    auto media=window->findChild<QQuickItem*>("questionMedia");auto text=window->findChild<QQuickItem*>("questionText");auto controls=window->findChild<QQuickItem*>("audioControls");auto answer=window->findChild<QQuickItem*>("answerRow");
+    ASSERT_NE(media,nullptr);ASSERT_NE(text,nullptr);ASSERT_NE(controls,nullptr);ASSERT_NE(answer,nullptr);
+    EXPECT_LE(media->y()+media->height(),controls->y());EXPECT_LE(text->y()+text->height(),answer->y());
+    auto note=window->findChild<QQuickItem*>("musicalNote");ASSERT_NE(note,nullptr);
+    game.revealAnswer();EXPECT_FALSE(note->isVisible());EXPECT_FALSE(controls->isVisible());EXPECT_LT(text->y(),290);capture("audio-answer-layout");
+
+    game.startTraining("Тест",{81},300,300,1);ASSERT_EQ(game.state()["kind"].toString(),"image");capture("image-question-layout");
+    EXPECT_LE(media->y()+media->height(),text->y());EXPECT_LE(text->y()+text->height(),answer->y());
+    EXPECT_LE(text->property("contentHeight").toReal(),text->height()+1);
+    window->setProperty("page","cat");auto special=window->findChild<QQuickItem*>("specialCat");ASSERT_NE(special,nullptr);EXPECT_EQ(special->property("headGear").toString(),"wizard");capture("custom-special-cat");
+    window->setProperty("page","farewell");auto farewell=window->findChild<QQuickItem*>("farewellCat");ASSERT_NE(farewell,nullptr);EXPECT_EQ(farewell->property("headGear").toString(),"wizard");EXPECT_EQ(farewell->property("outfitGear").toString(),"cape");capture("custom-farewell-cat");
+    EXPECT_TRUE(warnings.isEmpty())<<warnings.join("\n").toStdString();
 }

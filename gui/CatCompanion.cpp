@@ -12,12 +12,13 @@ CatCompanion::CatCompanion(AchievementModel& m,QObject* parent):QObject(parent),
     if(settings.value("cat/outfit")=="scarf") settings.setValue("cat/outfit","bandana");
     if(settings.value("cat/outfit")=="sweater") settings.setValue("cat/outfit","bandana");
     if(settings.value("cat/outfit")=="kimono") settings.setValue("cat/outfit","bandana");
+    if(settings.value("cat/head")=="foil") settings.setValue("cat/head","tophat");
     connect(&model,&AchievementModel::changed,this,[this]{award();});
     award();
     if(settings.value("cat/outfit")=="bandana" && !complete("pirate")) settings.setValue("cat/outfit","none");
 }
 bool CatCompanion::complete(const QString& category) const {
-    if(category=="pirate" || category=="scholar") {
+    if(category=="pirate" || category=="scholar" || category=="star") {
         int total=0; for(const auto& value:badges()) {auto a=value.toMap();if(a["category"]==category){++total;if(!a["unlocked"].toBool())return false;}}
         return total>0;
     }
@@ -37,6 +38,9 @@ QVariantList CatCompanion::badges() const {
     }
     struct Pair {const char* id;const char* name;const char* description;const char* category;const char* first;const char* second;};
     const Pair pairs[]={
+        {"star_spark","Первая искра","Дать правильный ответ и завершить первую тренировку.","star","first_correct","first_training"},
+        {"star_peak","На пике","Собрать серию из 10 верных ответов и набрать 10 000 баллов за игру.","star","correct_streak_10","game_score_10000"},
+        {"star_sky","Созвездие знаний","Ответить правильно в 20 темах и пройти без ошибок тренировку за 500: от 10 вопросов.","star","correct_topics_20","perfect_training_500"},
         {"pirate_departure","Свистать всех наверх!","Ответить на кота в мешке и завершить тренировку со случайными темами.","pirate","first_cat_correct","complete_random_training"},
         {"pirate_treasure","Крупная добыча","Ответить на кота за 500 и набрать 5000 баллов за игру.","pirate","cat_500_correct","game_score_5000"},
         {"pirate_board","Полный вперёд!","Пройти целое поле и ответить на всех трёх котов одного раунда.","pirate","complete_board","all_cats_correct"},
@@ -65,11 +69,12 @@ QVariantList CatCompanion::wardrobe() const {
         result<<QVariantMap{{"id",id},{"name",name},{"slot",slot},{"category",category},{"unlocked",open},{"equipped",settings.value("cat/"+slot,slot=="head"?"scholar":"none")==id}};
     };
     item("none","Без головного убора","head",""); item("scholar","Академическая шапочка","head","");
-    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Попутный ветер","outfit","pirate");
+    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Бандана авантюриста","outfit","pirate");
     item("bow","Бабочка эрудита","outfit","basic"); item("glasses","Очки профессора","face","mastery");
     item("laurel","Лавровый венок","head","game"); item("eyepatch","Повязка искателя знаний","face","training");
+    item("wizard","Колпак звездочёта","head","star");
     item("collar","Воротничок ведущего","outfit","scholar");
-    item("cape","Мантия коллекционера","outfit","extra"); item("foil","Шапочка из фольги","head","pet");
+    item("cape","Мантия коллекционера","outfit","extra"); item("tophat","Цилиндр фокусника","head","pet");
     // Stable ordering keeps each slot's "none" choice first among available items.
     std::stable_sort(result.begin(),result.end(),[](const QVariant& a,const QVariant& b) {
         return a.toMap()["unlocked"].toBool() > b.toMap()["unlocked"].toBool();
