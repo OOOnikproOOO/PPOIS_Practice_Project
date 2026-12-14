@@ -60,7 +60,7 @@ ApplicationWindow {
         function onCatOpened() { window.playCue(catSound) }
         function onAnswerRevealed() { window.playCue(noAnswerSound) }
         function onResponseSubmitted(correct) { window.playCue(correct ? rightSound : wrongSound) }
-        function onChanged() { if(game.state.answered && page === "question") Qt.callLater(function() { continueButton.forceActiveFocus() }); if (game.state.serial !== window.serial) { window.serial = game.state.serial; answerInput.text = ""; reveal.restart(); Qt.callLater(function() { answerInput.forceActiveFocus() }) } if (game.state.screen !== window.backendScreen) { window.backendScreen = game.state.screen; window.page = game.state.screen } }
+        function onChanged() { if(game.state.answered && page === "question") Qt.callLater(function() { continueButton.forceActiveFocus() }); if (game.state.serial !== window.serial) { window.serial = game.state.serial; spin.angle=0; audio.stop(); Qt.callLater(function(){if(page==="question" && window.s.kind==="audio")audio.play()}); answerInput.text = ""; reveal.restart(); Qt.callLater(function() { answerInput.forceActiveFocus() }) } if (game.state.screen !== window.backendScreen) { window.backendScreen = game.state.screen; window.page = game.state.screen } }
     }
     onPageChanged: { if(page === "achievements") achievementPage.reset(); if(page !== "board" && page !== "roundEnd") { roundIntro.stop(); roundBanner.visible = false } reveal.restart(); answerInput.text = ""; selectedCell = -1;  audio.stop(); if(page === "question") Qt.callLater(function() { answerInput.forceActiveFocus() }) }
     Item {
@@ -159,7 +159,7 @@ ApplicationWindow {
             }
             Item {
                 anchors.fill: parent; visible: page === "cat"
-                Cat { x: 82; y: 80; width: 350; height: 390; animated: true }
+                Cat { objectName:"specialCat";headGear:window.catCompanion?window.catCompanion.head:"scholar";faceGear:window.catCompanion?window.catCompanion.face:"none";outfitGear:window.catCompanion?window.catCompanion.outfit:"none"; x: 82; y: 80; width: 350; height: 390; animated: true }
                 Column { x: 510; y: 110; spacing: 26; width: 640
                     Text { text: "КОТ В МЕШКЕ"; color: "#f0df99"; font.pixelSize: 64 }
                     Text { width: 630; wrapMode: Text.WordWrap; text: "Тема: " + window.s.catTheme + "\nСтоимость выбираешь ты."; color: "#c2cee2"; font.pixelSize: 30; lineHeight: 1.1 }
@@ -171,16 +171,16 @@ ApplicationWindow {
                 Text { text: (window.s.theme || "").toUpperCase() + " / " + (window.s.cost || ""); color: "#dece85"; font.pixelSize: 25 }
                 Text { anchors.right: parent.right; y: 4; visible: window.s.training; text: "ВОПРОС " + window.s.number + " / " + window.s.total; color: "#a5b8d5"; font.pixelSize: 22 }
                 Item {
-                    id: mediaArea; x: window.s.kind === "image" ? 75 : 300; y: 42; width: window.s.kind === "image" ? 1018 : 568; height: window.s.kind === "image" ? (window.s.answered ? 260 : 380) : 218
+                    id: mediaArea;objectName:"questionMedia"; x: window.s.kind === "image" ? 75 : 300; y: 42; width: window.s.kind === "image" ? 1018 : 568; height: window.s.kind === "image" ? (window.s.answered ? 210 : 260) : 190
                     visible: window.s.kind !== "text"
                     Image { anchors.fill: parent; visible: window.s.kind === "image"; source: window.s.kind === "image" ? window.s.media : ""; fillMode: Image.PreserveAspectFit; smooth: true }
                     Text { anchors.centerIn: parent; visible: window.s.kind === "image" && parent.children[0].status === Image.Error; text: "Изображение недоступно"; color: "#e7bb97"; font.pixelSize: 24 }
                     Canvas {
-                        id: clef; anchors.centerIn: parent; width: 130; height: 202; visible: window.s.kind === "audio"
-                        transform: Rotation { id: spin; origin.x: 65; origin.y: 101; axis.x: 0; axis.y: 1; axis.z: 0 }
-                        Timer { interval: 16; repeat: true; running: clef.visible && page === "question" && window.s.effects && !window.s.answered && audio.playbackState === MediaPlayer.PlayingState; onTriggered: spin.angle = (spin.angle + 360 * interval / 5600) % 360 }
+                        id: clef; objectName:"musicalNote";anchors.centerIn: parent; width: 110; height: 172; visible: window.s.kind === "audio"
+                        transform: Rotation { id: spin; objectName:"noteRotation";origin.x: 55; origin.y: 86; axis.x: 0; axis.y: 1; axis.z: 0 }
+                        Timer { interval: 16; repeat: true; running: clef.visible && page === "question" && !window.s.answered && audio.playbackState === MediaPlayer.PlayingState; onTriggered: spin.angle = (spin.angle + 360 * interval / 5600) % 360 }
                         onPaint: {
-                            let c = getContext("2d"); c.clearRect(0,0,width,height)
+                            let c = getContext("2d"); c.reset();c.scale(width/130,height/202)
                             let g=c.createLinearGradient(20,0,110,0); g.addColorStop(0,"#577eaa");g.addColorStop(0.4,"#f7f4c9");g.addColorStop(0.65,"#bacae0");g.addColorStop(1,"#d1bd68")
                             c.strokeStyle=g;c.lineWidth=9;c.lineCap="round";c.beginPath()
                             c.moveTo(65,187);c.bezierCurveTo(94,209,95,172,79,124);c.bezierCurveTo(66,87,35,40,72,8);c.bezierCurveTo(110,59,24,88,23,123);c.bezierCurveTo(16,174,111,167,105,121);c.bezierCurveTo(99,86,43,99,51,131);c.bezierCurveTo(55,145,72,145,77,135);c.stroke()
@@ -188,24 +188,24 @@ ApplicationWindow {
                     }
                 }
                 Text {
-                    x: 115; y: window.s.kind === "image" ? (window.s.answered ? 309 : 430) : window.s.kind === "text" ? 88 : 272; width: 938; height: window.s.kind === "image" ? 65 : window.s.kind === "text" ? 256 : 106
+                    objectName:"questionText";x: 75; y: window.s.kind === "image" ? (window.s.answered ? 262 : 312) : window.s.kind === "text" ? 88 : 290; width: 1018; height: window.s.kind === "image" ? 120 : window.s.kind === "text" ? 256 : 100
                     text: window.s.text || ""; color: "#f0e6b8"; font.family: "Oswald"; font.pixelSize: window.s.kind === "text" ? 36 : 28
                     horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; lineHeight: 0.96
                     fontSizeMode: Text.Fit; minimumPixelSize: 22
                 }
-                Row { x: 425; y: 236; spacing: 10; visible: window.s.kind === "audio" && !window.s.answered
+                Row { objectName:"audioControls";x: 425; y: 246; spacing: 10; visible: window.s.kind === "audio" && !window.s.answered
                     RetroButton { text: audio.playbackState === MediaPlayer.PlayingState ? "ПАУЗА" : "СЛУШАТЬ"; implicitHeight: 32; font.pixelSize: 18; onClicked: audio.playbackState === MediaPlayer.PlayingState ? audio.pause() : audio.play() }
                     RetroButton { text: "СНАЧАЛА"; implicitHeight: 32; font.pixelSize: 18; onClicked: { audio.position = 0; audio.play() } }
                 }
-                Text { x: 115; y: 371; visible: window.s.kind === "audio" && audio.error !== MediaPlayer.NoError; text: "Не удалось воспроизвести аудио. Проверьте файл и устройство звука."; color: "#e9b398"; font.pixelSize: 20 }
-                Row { objectName: "answerRow"; anchors.horizontalCenter: parent.horizontalCenter; y: window.s.kind === "image" ? 500 : 407; spacing: 12; visible: !window.s.answered
+                Text { x: 115; y: 390; visible: window.s.kind === "audio" && audio.error !== MediaPlayer.NoError; text: "Не удалось воспроизвести аудио. Проверьте файл и устройство звука."; color: "#e9b398"; font.pixelSize: 20 }
+                Row { objectName: "answerRow"; anchors.horizontalCenter: parent.horizontalCenter; y: window.s.kind === "image" ? 454 : 425; spacing: 12; visible: !window.s.answered
                     TextField { id: answerInput; objectName: "answerInput"; width: 635; height: 53; placeholderText: "Твой ответ…"; placeholderTextColor: "#a2b5cf"; color: "#eff0db"; font.family: "DejaVu Sans"; font.pixelSize: 22; selectByMouse: true; maximumLength: 250
                         background: Rectangle { color: "#081737"; border.color: answerInput.activeFocus ? "#e5d58b" : "#6c84b2" }
                         onAccepted: if (page === "question") { game.submit(text); audio.stop() }
                     }
                     RetroButton { objectName: "submitButton"; text: "ОТВЕТИТЬ"; accent: true; onClicked: { game.submit(answerInput.text); audio.stop() } }
                 }
-                RetroButton { anchors.horizontalCenter: parent.horizontalCenter; y: window.s.kind === "image" ? 560 : 482; implicitHeight: window.s.kind === "image" ? 36 : 52; visible: !window.s.answered; objectName: "revealButton"; text: "ПОКАЗАТЬ ОТВЕТ"; font.pixelSize: 21; onClicked: { game.revealAnswer(); audio.stop() } }
+                RetroButton { anchors.horizontalCenter: parent.horizontalCenter; y: window.s.kind === "image" ? 526 : 492; implicitHeight: window.s.kind === "image" ? 36 : 52; visible: !window.s.answered; objectName: "revealButton"; text: "ПОКАЗАТЬ ОТВЕТ"; font.pixelSize: 21; onClicked: { game.revealAnswer(); audio.stop() } }
                 Column { x: 100; y: 401; width: 968; spacing: 6; visible: window.s.answered
                     Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: window.s.correct ? "ВЕРНО!" : "ОТВЕТ: " + (window.s.primaryAnswer || ""); color: window.s.correct ? "#b7dca0" : "#f0d394"; font.pixelSize: 31; wrapMode: Text.WordWrap }
                     Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; objectName: "answerFeedback"; text: window.s.answerViewed ? "Ответ просмотрен" : "Твой ответ: " + (window.s.answer || "пропуск"); color: "#a5b8d5"; font.family: "DejaVu Sans"; font.pixelSize: 17; elide: Text.ElideRight }
@@ -264,7 +264,7 @@ ApplicationWindow {
             Item {
                 anchors.fill: parent; visible: page === "farewell"
                 Text { anchors.horizontalCenter: parent.horizontalCenter; y: 20; text: "ДО НОВЫХ ВСТРЕЧ!"; font.pixelSize: 70; font.bold: true; color: "#eee2a6" }
-                Cat { anchors.horizontalCenter: parent.horizontalCenter; y: 145; width: 360; height: 400; animated: true }
+                Cat { objectName:"farewellCat";headGear:window.catCompanion?window.catCompanion.head:"scholar";faceGear:window.catCompanion?window.catCompanion.face:"none";outfitGear:window.catCompanion?window.catCompanion.outfit:"none"; anchors.horizontalCenter: parent.horizontalCenter; y: 105; width: 430; height: 480; animated: true }
             }
             Item {
                 anchors.fill: parent; visible: page === "history"

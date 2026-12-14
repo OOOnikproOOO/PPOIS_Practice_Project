@@ -32,9 +32,10 @@ Item {
         {id:"game",name:"В прямом эфире",icon:"♜",reward:"Лавровый венок"},
         {id:"training",name:"Кафедра знаний",icon:"✎",reward:"Повязка искателя знаний"},
         {id:"extra",name:"За кулисами",icon:"∞",reward:"Мантия коллекционера"},
-        {id:"pet",name:"Котология",icon:"♧",reward:"Шапочка из фольги"},
+        {id:"pet",name:"Котология",icon:"♧",reward:"Цилиндр фокусника"},
         {id:"pirate",name:"На абордаж!",reward:"Попутный ветер"},
-        {id:"scholar",name:"Умный разговор",reward:"Воротничок ведущего"}]
+        {id:"scholar",name:"Умный разговор",reward:"Воротничок ведущего"},
+        {id:"star",name:"Звёздный час",reward:"Колпак звездочёта"}]
     readonly property var allEntries: (achievementModel ? achievementModel.all.filter(e=>e.id!=="collector") : []).concat(companionModel ? companionModel.badges : [])
     function summary(id) { let a=allEntries.filter(e=>e.category===id); return {total:a.length,earned:a.filter(e=>e.unlocked).length} }
     function chapterName() { let c=chapters.find(e=>e.id===chapter); return c ? c.name : "ДОСТИЖЕНИЯ" }
@@ -61,7 +62,7 @@ Item {
             return g})
     }
     property string wardrobeSlot: "outfit"
-    readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"foil",pirate:"bandana",scholar:"collar"})
+    readonly property var rewardIds: ({basic:"bow",mastery:"glasses",game:"laurel",training:"eyepatch",extra:"cape",pet:"tophat",pirate:"bandana",scholar:"collar",star:"wizard"})
     function percent(id) { let a=summary(id); return Math.round(100*a.earned/Math.max(1,a.total)) }
     Text { text: screen.wardrobeOpen ? "ГАРДЕРОБ КОТА" : screen.chapter ? screen.chapterName().toUpperCase() : "ДОСТИЖЕНИЯ"; color:"#efe1a2";font.pixelSize:44;font.bold:true }
     RetroButton {
