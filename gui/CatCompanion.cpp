@@ -69,7 +69,7 @@ QVariantList CatCompanion::wardrobe() const {
         result<<QVariantMap{{"id",id},{"name",name},{"slot",slot},{"category",category},{"unlocked",open},{"equipped",settings.value("cat/"+slot,slot=="head"?"scholar":"none")==id}};
     };
     item("none","Без головного убора","head",""); item("scholar","Академическая шапочка","head","");
-    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Попутный ветер","outfit","pirate");
+    item("none","Без аксессуаров","face",""); item("none","Без костюма","outfit",""); item("bandana","Бандана авантюриста","outfit","pirate");
     item("bow","Бабочка эрудита","outfit","basic"); item("glasses","Очки профессора","face","mastery");
     item("laurel","Лавровый венок","head","game"); item("eyepatch","Повязка искателя знаний","face","training");
     item("wizard","Колпак звездочёта","head","star");

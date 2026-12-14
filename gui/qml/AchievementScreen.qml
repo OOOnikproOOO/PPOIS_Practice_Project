@@ -33,7 +33,7 @@ Item {
         {id:"training",name:"Кафедра знаний",icon:"✎",reward:"Повязка искателя знаний"},
         {id:"extra",name:"За кулисами",icon:"∞",reward:"Мантия коллекционера"},
         {id:"pet",name:"Котология",icon:"♧",reward:"Цилиндр фокусника"},
-        {id:"pirate",name:"На абордаж!",reward:"Попутный ветер"},
+        {id:"pirate",name:"На абордаж!",reward:"Бандана авантюриста"},
         {id:"scholar",name:"Умный разговор",reward:"Воротничок ведущего"},
         {id:"star",name:"Звёздный час",reward:"Колпак звездочёта"}]
     readonly property var allEntries: (achievementModel ? achievementModel.all.filter(e=>e.id!=="collector") : []).concat(companionModel ? companionModel.badges : [])

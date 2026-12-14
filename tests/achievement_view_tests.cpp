@@ -194,7 +194,7 @@ TEST(CatArtwork, WardrobeLookbook) {
     const QList<QVariantList> groups={
         {QVariantMap{{"name","Колпак звездочёта"},{"head","wizard"}},QVariantMap{{"name","Цилиндр фокусника"},{"head","tophat"}},QVariantMap{{"name","Колпак с мантией"},{"head","wizard"},{"outfit","cape"}}},
         {QVariantMap{{"name","Академическая шапочка"},{"head","scholar"}},QVariantMap{{"name","Цилиндр фокусника"},{"head","tophat"}},QVariantMap{{"name","Лавровый венок"},{"head","laurel"}}},
-        {QVariantMap{{"name","Попутный ветер"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
+        {QVariantMap{{"name","Бандана авантюриста"},{"outfit","bandana"}},QVariantMap{{"name","Бабочка эрудита"},{"outfit","bow"}},QVariantMap{{"name","Мантия коллекционера"},{"outfit","cape"}}},
         {QVariantMap{{"name","Очки профессора"},{"face","glasses"}},QVariantMap{{"name","Повязка искателя знаний"},{"face","eyepatch"}},QVariantMap{{"name","Без вещей"},{"head","none"}}},
         {QVariantMap{{"name","Воротничок ведущего"},{"outfit","collar"}},QVariantMap{{"name","С очками"},{"outfit","collar"},{"face","glasses"}},QVariantMap{{"name","С лавровым венком"},{"outfit","collar"},{"head","laurel"}}}
     };
